@@ -26,11 +26,27 @@ function buildGrid(){
   }
   const corner=document.createElement('th');corner.className='corner';corner.style.width='42px';corner.style.left='0';
   ch.insertBefore(corner,ch.firstChild);
-  /* 行：隐藏行跳过 */
+  /* 行：隐藏行跳过 + 折叠组跳过 */
   for(let r=0;r<nr;r++){
-    if(isRowHidden(r))continue;
+    if(isRowHidden(r)||isRowInCollapsedGroup(r))continue;
     const tr=document.createElement('tr');tr.style.height=rowH(r)+'px';
-    const rh=document.createElement('th');rh.className='rowhead';rh.textContent=r+1;rh.dataset.r=r;
+    const rh=document.createElement('th');rh.className='rowhead';rh.dataset.r=r;
+    const grp=(SH().rowGroups||[]).find(g=>g.start===r);
+    const grpSpan=document.createElement('span');
+    grpSpan.className='grpBtn';
+    grpSpan.textContent=grp?(grp.collapsed?'+':'−'):'';
+    if(grp){
+      grpSpan.title=grp.collapsed?'展开分组':'收起分组';
+      grpSpan.addEventListener('click',e=>{
+        e.stopPropagation();
+        grp.collapsed=!grp.collapsed;
+        buildGrid();autosave();
+      });
+    }
+    const numSpan=document.createElement('span');
+    numSpan.textContent=r+1;
+    rh.appendChild(grpSpan);
+    rh.appendChild(numSpan);
     if(fz.r>=r)rh.classList.add('fz');
     rh.appendChild(Object.assign(document.createElement('span'),{className:'rowRes'}));
     tr.appendChild(rh);
@@ -118,6 +134,60 @@ function setDisplay(td,cell,v){
   const num=typeof v==='number';
   td.style.textAlign=cell&&cell.s&&cell.s.ha?cell.s.ha:(num?'right':'left');
 }
+/* ================= 组合分级显示（行分组折叠） ================= */
+function isRowInCollapsedGroup(r){
+  const s=SH();
+  return (s.rowGroups||[]).some(g=>g.collapsed&&r>=g.start&&r<=g.end);
+}
+/* ================= 公式追踪（引用/引用者高亮） =================
+   引用：当前格公式文本解析所引用的单元格区域（含区域展开）
+   引用者：扫描当前表全部公式，凡引用当前格的公式格 */
+let trackSet=null;
+function clearTrackMarks(){
+  if(trackSet)for(const k of trackSet){const td=tdMap[k];if(td)td.classList.remove('trackRef')}
+  trackSet=null;
+}
+function applyTrackMarks(){
+  if(!trackSet)return;
+  for(const k of trackSet){const td=tdMap[k];if(td)td.classList.add('trackRef')}
+}
+function collectRefs(f){
+  const out=new Set();
+  const re=/(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7})(?::(\$?)([A-Za-z]{1,3})(\$?)(\d{1,7}))?/g;
+  let m;
+  while((m=re.exec(f))){
+    const c1=colIdx(m[2]),r1=+m[4]-1;
+    const c2=m[5]?colIdx(m[6]):c1,r2=m[5]?+m[8]-1:r1;
+    for(let r=Math.max(0,r1);r<=Math.min(r2,MAXR);r++)for(let c=Math.max(0,c1);c<=Math.min(c2,MAXC);c++)out.add(key(r,c));
+    if(re.lastIndex===m.index)re.lastIndex++;
+  }
+  return out;
+}
+function toggleTrackRefs(){
+  if(trackSet){clearTrackMarks();refreshAll();toast('已清除追踪标记');return}
+  const cell=getCell(cur.r,cur.c);
+  const f=cell?String(cell.v??''):'';
+  if(!f.startsWith('=')){toast('当前格不是公式，无法追踪引用');return}
+  trackSet=collectRefs(f);
+  trackSet.delete(key(cur.r,cur.c));
+  refreshAll();applyTrackMarks();
+  toast('追踪引用：'+trackSet.size+' 个单元格已高亮（再次点击清除）');
+}
+function toggleTrackDependents(){
+  if(trackSet){clearTrackMarks();refreshAll();toast('已清除追踪标记');return}
+  const curRef=refStr(cur.r,cur.c);
+  const re=new RegExp('(?<![A-Za-z0-9$])'+curRef.replace(/\$/g,'')+'(?![0-9A-Za-z])','i');
+  trackSet=new Set();
+  const s=SH();
+  for(const k in s.cells){
+    if(k===key(cur.r,cur.c))continue;
+    const v=String(s.cells[k].v??'');
+    if(v.startsWith('=')&&re.test(v))trackSet.add(k);
+  }
+  refreshAll();applyTrackMarks();
+  toast(trackSet.size?('追踪引用者：'+trackSet.size+' 个公式已高亮（再次点击清除）'):'没有公式引用当前格');
+}
+
 function refreshAll(){
   for(const k in tdMap){
     const[r,c]=k.split(',').map(Number);
@@ -135,6 +205,7 @@ function refreshAll(){
   }
   updateNameBox();updateStatus();
   scheduleChartUpdate();
+  applyTrackMarks();
   if(window.MX&&MX.plug) MX.plug.emit('sheetActive', WB.active);
 }
 const recalcAll=refreshAll;

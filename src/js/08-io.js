@@ -3,6 +3,33 @@
    （由 build-split.py 从 index.html 拆分生成，勿手改行序；改 index.html 后重跑脚本）
    ================================================================ */
 "use strict";
+/* ================= 组合分级（行分组） ================= */
+function groupRows(){
+  if(isProtected()){toast('工作表已保护');return}
+  if(sel.r1===sel.r2){toast('请选中多行以组合（右键数据→组合）');return}
+  pushUndoWB();
+  const s=SH();
+  s.rowGroups=s.rowGroups||[];
+  s.rowGroups.push({start:sel.r1,end:sel.r2,collapsed:true});
+  buildGrid();autosave();
+  toast('已组合行 '+refStr(sel.r1,0)+'-'+refStr(sel.r2,0)+'（默认折叠，行号前 −/+ 切换）');
+}
+function ungroupRows(){
+  if(isProtected()){toast('工作表已保护');return}
+  pushUndoWB();
+  const s=SH();
+  s.rowGroups=(s.rowGroups||[]).filter(g=>!(g.end>=sel.r1&&g.start<=sel.r2));
+  buildGrid();autosave();
+  toast('已取消选区范围内的分组');
+}
+function expandAllGroups(){
+  const s=SH();
+  if(!(s.rowGroups||[]).length)return toast('没有分组');
+  s.rowGroups.forEach(g=>g.collapsed=false);
+  buildGrid();autosave();
+  toast('已展开全部分组');
+}
+
 /* ================= 公式错误检查面板（全簿扫描，最多列 300 处） ================= */
 function scanErrors(){
   const results=[];
@@ -171,6 +198,11 @@ $('grid').addEventListener('contextmenu',e=>{
     {label:'删除列',fn:()=>delRC('col',sel.c1,sel.c2-sel.c1+1)},'-',
     {label:'升序排序 ⬆',fn:()=>sortSel(1)},
     {label:'降序排序 ⬇',fn:()=>sortSel(-1)},'-',
+    {label:'🗂️ 组合选中行',fn:groupRows},
+    {label:'🗂️ 取消组合',fn:ungroupRows},
+    {label:'🗂️ 展开全部',fn:expandAllGroups},
+    {label:'🔍 追踪引用',fn:()=>toggleTrackRefs()},
+    {label:'🔍 追踪引用者',fn:()=>toggleTrackDependents()},
     {label:'合并/拆分单元格',fn:toggleMerge},
     {label:'格式刷（从当前格）',fn:formatPainter},
     {label:'导出选区为 CSV',fn:()=>exportCSV({r1:sel.r1,r2:sel.r2,c1:sel.c1,c2:sel.c2})},

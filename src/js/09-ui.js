@@ -194,6 +194,8 @@ function buildRibbon(){
     grp(it,'函数',g=>{
       btn(g,'ƒ 向导','函数向导 Ctrl+Shift+F',openFxWizard);
       btn(g,'Σ 自动求和','在选区下方插入 SUM 公式',autoSum);
+      btn(g,'🔍 追踪引用','高亮当前格公式引用的单元格',toggleTrackRefs);
+      btn(g,'🔍 追踪引用者','高亮引用当前格的公式',toggleTrackDependents);
     });
     grp(it,'行列',g=>{
       btn(g,'＋插行','插入行',()=>shiftRC('row',sel.r1,1));
@@ -217,6 +219,11 @@ function buildRibbon(){
     grp(it,'排序',g=>{
       btn(g,'⬆ 升序','按选区首列升序',()=>sortSel(1));
       btn(g,'⬇ 降序','按选区首列降序',()=>sortSel(-1));
+    });
+    grp(it,'分级显示',g=>{
+      btn(g,'🗂️ 组合','组合选中行（折叠）',groupRows);
+      btn(g,'🗂️ 取消','取消选区分组',ungroupRows);
+      btn(g,'🗂️ 展开','展开全部分组',expandAllGroups);
     });
     grp(it,'工具',g=>{
       btn(g,'🧮 透视表','数据透视表 Ctrl+Alt+P',()=>window.openPivotDialog&&window.openPivotDialog());
