@@ -397,7 +397,7 @@ let undoStack=[],redoStack=[];
 function snapshot(){
   const s=SH();
   return JSON.stringify({cells:s.cells,colW:s.colW,rowH:s.rowH,merges:s.merges,charts:s.charts,
-    rowHid:s.rowHid,colHid:s.colHid,freeze:s.freeze,protect:s.protect,nr:s.nr,nc:s.nc});
+    rowHid:s.rowHid,colHid:s.colHid,freeze:s.freeze,protect:s.protect,nr:s.nr,nc:s.nc,tabColor:s.tabColor});
 }
 function pushUndo(){
   undoStack.push({type:'sheet',idx:WB.active,data:snapshot()});
@@ -418,6 +418,7 @@ function restoreSheet(json){
   s.cells=d.cells;s.colW=d.colW||{};s.rowH=d.rowH||{};s.merges=d.merges||[];
   s.charts=d.charts||[];s.rowHid=d.rowHid||{};s.colHid=d.colHid||{};
   s.freeze=d.freeze||{r:-1,c:-1};s.protect=d.protect||null;
+  s.tabColor=d.tabColor||null;
   s.nr=d.nr||120;s.nc=d.nc||32;
   if(dimChanged)buildGrid();else refreshAll();
 }
@@ -1759,10 +1760,20 @@ function togglePageGuide(){
   toast('分页预览：约 '+(colPages*rowPages)+' 页（横向 '+colPages+' 段 × 纵向 '+rowPages+' 段，'+(orient==='landscape'?'横向':'纵向')+' A4）');
 }
 $('prGuide').addEventListener('click',togglePageGuide);
+function syncTitle(){document.title=(WB.name||'工作簿1')+' — 卓越表格 ExcelMaster';}
 function openPrint(){
   openModal('modalPrint');
-  $('prOrient').value=SH().print.landscape?'landscape':'portrait';
-  $('prArea').value=SH().print.area||'';
+  /* 智能方向建议：可见列宽总和超过 A4 纵向可打印宽（≈718px@96dpi）时自动建议横向 */
+  const s=SH();
+  let totalW=0;
+  for(let c=0;c<(s.nc||32);c++)if(!(s.colHid||{})[c])totalW+=colW(c);
+  if(!s.print.landscape&&totalW>718){
+    $('prOrient').value='landscape';
+    toast('列宽合计 '+totalW+'px 超出 A4 纵向可打印宽度，已自动建议横向（可手动改回）');
+  }else{
+    $('prOrient').value=s.print.landscape?'landscape':'portrait';
+  }
+  $('prArea').value=s.print.area||'';
 }
 function prepPrint(){
   const area=$('prArea').value.trim();
@@ -1889,16 +1900,24 @@ function renderTabs(){
   WB.sheets.forEach((s,i)=>{
     const t=document.createElement('span');
     t.className='sTab'+(i===WB.active?' active':'');
-    t.innerHTML=`<span class="nm">${esc(s.name)}</span>${s.protect?'<span class="lock">🔒</span>':''}`;
+    const nmStyle=s.tabColor?` style="border-bottom:3px solid ${s.tabColor}"`:'';
+    t.innerHTML=`<span class="nm"${nmStyle}>${esc(s.name)}</span>${s.protect?'<span class="lock">🔒</span>':''}`;
     t.dataset.idx=i;
     t.addEventListener('click',()=>{if(WB.active!==i){WB.active=i;undoStack=[];redoStack=[];buildGrid();renderTabs();autosave()}});
     t.addEventListener('dblclick',(e)=>{e.preventDefault();openRenameSheet(i)});
     t.addEventListener('contextmenu',e=>{
       e.preventDefault();
+      const colors=[['#e74c3c','红'],['#e67e22','橙'],['#f1c40f','黄'],['#2ecc71','绿'],['#3498db','蓝'],['#9b59b6','紫'],['#95a5a6','灰'],['','清除颜色']];
       showCtx(e.clientX,e.clientY,[
         {label:'重命名…',fn:()=>openRenameSheet(i)},
-        {label:'插入新表',fn:()=>insertSheetAt(i)},
+        ...colors.map(([cv,cn])=>({label:(cv?'🎨':'🚫')+' '+cn,fn:()=>{
+          pushUndoWB();
+          WB.sheets[i].tabColor=cv||null;
+          renderTabs();autosave();
+          if(!cv)toast('标签颜色已清除');
+        }})),
         ...(s.pivot&&window.MX&&MX._pivotRefresh?[{label:'🔄 刷新透视表',fn:()=>MX._pivotRefresh(i)}]:[]),
+        {label:'插入新表',fn:()=>insertSheetAt(i)},
         {label:'删除工作表',fn:()=>{
           if(WB.sheets.length<=1)return toast('至少保留一个工作表');
           pushUndoWB();WB.sheets.splice(i,1);
@@ -2183,6 +2202,7 @@ function openXLSXFromBuffer(buf,filename){
   });
   WB.name=filename.replace(/\.(xlsx|xls|xlsm|xlsb)$/i,'')||'工作簿1';
   WB.sheets=sheets;WB.active=0;WB.zoom=1;
+  syncTitle();
   hfBuild();buildGrid();renderTabs();autosave();
   toast('已导入：'+sheets.length+' 个工作表，'+sheets.reduce((n,s)=>n+Object.keys(s.cells).length,0)+' 个单元格');
 }
@@ -2544,6 +2564,7 @@ async function newWorkbook(ask){
 }
 function loadDemo(){
   WB={name:'示例工作簿',sheets:[newSheet('Sheet1')],active:0,zoom:1};
+  syncTitle();
   demoData();hfBuild();buildGrid();renderTabs();autosave();
   toast('已载入示例工作簿');
 }
@@ -2608,9 +2629,10 @@ function registerPluginUI(){
 async function startApp(){
   try{
     buildMenus();buildRibbon();
-    if(!loadAuto()){
-      WB={name:'工作簿1',sheets:[newSheet('Sheet1')],active:0,zoom:1};
-    }
+  if(!loadAuto()){
+    WB={name:'工作簿1',sheets:[newSheet('Sheet1')],active:0,zoom:1};
+  }
+  syncTitle();
     if(!WB.sheets[WB.active].nc)WB.sheets[WB.active].nc=32;
     if(!WB.sheets[WB.active].nr)WB.sheets[WB.active].nr=120;
     WB.sheets.forEach(s=>{if(!s.rowHid)s.rowHid={};if(!s.colHid)s.colHid={};if(!s.freeze)s.freeze={r:-1,c:-1}});
