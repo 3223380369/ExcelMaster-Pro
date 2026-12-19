@@ -732,6 +732,7 @@ if (typeof HF.customFunctions !== 'function') {
 try {
   HF.registerFunctionPlugin(ExtPlugin, DICT);
   console.log('[15-functions] 已注册扩展函数:', Object.keys(IF_).length, '个');
+  if (window.MX) window.MX._extFns = Object.keys(IF_);   /* 导出扩展函数名清单（供函数向导搜索） */
 } catch (e) {
   console.error('[15-functions] 注册失败:', e);
 }

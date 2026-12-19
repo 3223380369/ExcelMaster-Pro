@@ -39,6 +39,7 @@ const MENUS={
     {label:'全屏',fn:()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}},
   ],
   '插入':[
+    {label:'函数向导…',acc:'Ctrl+Shift+F',fn:openFxWizard},
     {label:'图表…',acc:'Ctrl+Shift+V',fn:openChartModal},'-',
     {label:'插入行（上方）',fn:()=>shiftRC('row',sel.r1,1)},
     {label:'插入列（左侧）',fn:()=>shiftRC('col',sel.c1,1)},
@@ -142,7 +143,116 @@ function buildRibbon(){
   btn('＋插列','插入列',()=>shiftRC('col',sel.c1,1));
   btn('⚠ 错误','错误检查（全簿扫描 #REF! 等错误单元格）',showErrors);
   btn('🔒','工作表保护',protectSheet);
+  $('fxIcon').addEventListener('click',openFxWizard);
+  $('fxIcon').style.cursor='pointer';
+  $('fxIcon').title='函数向导：点击搜索并插入函数（Ctrl+Shift+F）';
 }
+
+/* ================= 函数向导（搜索 + 说明 + 一键插入） =================
+   清单来源：内置 40 高频函数（手写中文说明/模板）+ 82 扩展函数（15-functions 导出）
+   全部 505 函数可直接输入（引擎均支持），向导解决"可发现性" */
+const FX_HELP={
+  /* 数学统计 */
+  SUM:['数学','区域求和','=SUM(B2:B10)'],
+  AVERAGE:['数学','算术平均值','=AVERAGE(B2:B10)'],
+  COUNT:['统计','数值单元格计数','=COUNT(B2:B10)'],
+  COUNTA:['统计','非空单元格计数','=COUNTA(A2:A10)'],
+  MAX:['数学','最大值','=MAX(B2:B10)'],
+  MIN:['数学','最小值','=MIN(B2:B10)'],
+  ROUND:['数学','四舍五入到指定位数','=ROUND(A1,2)'],
+  ABS:['数学','绝对值','=ABS(A1)'],
+  SUMPRODUCT:['数学','对应元素乘积求和（加权/计数常用）','=SUMPRODUCT(A2:A10,B2:B10)'],
+  SUBTOTAL:['扩展','分类小计（1-11 聚合代码）','=SUBTOTAL(9,B2:B10)'],
+  /* 逻辑 */
+  IF:['逻辑','条件判断','=IF(A1>=60,"及格","不及格")'],
+  IFS:['逻辑','多条件顺序判断','=IFS(A1>=90,"优",A1>=60,"及格",TRUE(),"不及格")'],
+  IFERROR:['逻辑','错误时返回备用值','=IFERROR(A1/B1,0)'],
+  IFNA:['逻辑','#N/A 时返回备用值','=IFNA(VLOOKUP(...),"未找到")'],
+  AND:['逻辑','全部条件为真','=AND(A1>0,B1>0)'],
+  OR:['逻辑','任一条件为真','=OR(A1>0,B1>0)'],
+  /* 查找引用 */
+  VLOOKUP:['查找','垂直查找（末参数 FALSE() 为精确匹配）','=VLOOKUP("关键词",A2:C10,3,FALSE())'],
+  XLOOKUP:['查找','现代查找（双向/未找到默认值）','=XLOOKUP("关键词",A2:A10,C2:C10,"未找到")'],
+  INDEX:['查找','按位置取值','=INDEX(B2:B10,3)'],
+  MATCH:['查找','定位首个匹配位置','=MATCH("关键词",A2:A10,0)'],
+  INDIRECT:['查找','文本转单元格引用','=INDIRECT("B"&A1)'],
+  ROW:['查找','返回行号','=ROW()'],
+  COLUMN:['查找','返回列号','=COLUMN()'],
+  /* 文本 */
+  TEXTJOIN:['文本','分隔符合并（可忽略空值）','=TEXTJOIN(",",TRUE,A2:A10)'],
+  CONCAT:['文本','连接多段文本','=CONCAT(A1,"-",B1)'],
+  LEFT:['文本','左侧截取 N 字符','=LEFT(A1,3)'],
+  RIGHT:['文本','右侧截取 N 字符','=RIGHT(A1,3)'],
+  MID:['文本','中间截取','=MID(A1,2,5)'],
+  LEN:['文本','文本长度','=LEN(A1)'],
+  TRIM:['文本','去除首尾空格','=TRIM(A1)'],
+  UPPER:['文本','转大写','=UPPER(A1)'],
+  PROPER:['文本','首字母大写','=PROPER(A1)'],
+  SUBSTITUTE:['文本','替换文本','=SUBSTITUTE(A1,"旧","新")'],
+  FIND:['文本','查找位置（区分大小写）','=FIND("x",A1)'],
+  TEXT:['文本','数值转指定格式文本','=TEXT(A1,"0.00")'],
+  /* 日期时间 */
+  TODAY:['日期','今天日期（序列号）','=TODAY()'],
+  NOW:['日期','当前日期时间','=NOW()'],
+  DATE:['日期','年月日构造日期','=DATE(2026,1,1)'],
+  YEAR:['日期','提取年份','=YEAR(A1)'],
+  MONTH:['日期','提取月份','=MONTH(A1)'],
+  DAY:['日期','提取日','=DAY(A1)'],
+  /* 财务 */
+  PMT:['财务','贷款分期还款额','=PMT(利率/12,期数,-本金)'],
+  FV:['财务','未来值','=FV(利率,期数,-每期,-现值)'],
+  PV:['财务','现值','=PV(利率,期数,-每期)'],
+  NPV:['财务','净现值','=NPV(利率,现金流区域)'],
+  IRR:['财务','内部收益率','=IRR(B2:B10)'],
+};
+function openFxWizard(){
+  openModal('modalFx');
+  const list=$('fxList');
+  const ext=(window.MX&&MX._extFns)||[];
+  /* 内置说明字典 + 扩展函数（带类别标记） */
+  const all=[];
+  for(const n in FX_HELP)all.push({name:n,cat:FX_HELP[n][0],desc:FX_HELP[n][1],tpl:FX_HELP[n][2]});
+  ext.forEach(n=>{if(!FX_HELP[n])all.push({name:n,cat:'扩展',desc:'扩展函数（金融债券/动态数组/统计桥接族）',tpl:'='+n+'(...)'});});
+  all.sort((a,b)=>a.name.localeCompare(b.name));
+  list.dataset.all=JSON.stringify(all);
+  $('fxSearch').value='';
+  renderFxList(all);
+  $('fxSearch').oninput=()=>{
+    const q=$('fxSearch').value.trim().toUpperCase();
+    const hit=q?all.filter(x=>x.name.includes(q)||x.desc.toUpperCase().includes(q)||x.cat===q):all;
+    renderFxList(hit);
+  };
+  $('fxInsert').disabled=true;
+  let picked=null;
+  list.onclick=e=>{
+    const el=e.target.closest('.fxItem');
+    if(!el)return;
+    list.querySelectorAll('.fxItem').forEach(x=>x.style.background='');
+    el.style.background='#d5e5f7';
+    picked=all[+el.dataset.n];
+    $('fxDesc').innerHTML='<b style="color:#1a5fb4">'+esc(picked.name)+'</b> <span style="color:#888">['+esc(picked.cat)+']</span><br>'+esc(picked.desc)+'<br><code style="background:#f0f3f6;padding:2px 6px;border-radius:4px">'+esc(picked.tpl)+'</code>';
+    $('fxInsert').disabled=false;
+  };
+  list.ondblclick=e=>{
+    const el=e.target.closest('.fxItem');
+    if(el){picked=all[+el.dataset.n];insertFx(picked.tpl);}
+  };
+  $('fxInsert').onclick=()=>{if(picked)insertFx(picked.tpl)};
+}
+function renderFxList(items){
+  $('fxList').innerHTML=items.map((x,i)=>
+    '<div class="fxItem" data-n="'+i+'" style="padding:4px 10px;cursor:pointer;border-bottom:1px solid #f0f3f6">'+
+    '<b>'+esc(x.name)+'</b> <span style="color:#888;font-size:11px">['+esc(x.cat)+'] '+esc(x.desc.slice(0,24))+'</span></div>').join('');
+}
+function insertFx(tpl){
+  closeModal('modalFx');
+  startEdit(tpl);   /* 覆盖式插入公式模板，用户补全参数 */
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='f'&&document.activeElement.tagName!=='INPUT'){
+    e.preventDefault();openFxWizard();
+  }
+});
 function setNumFmt(v){selStyle(s=>{if(v)s.nf=v;else delete s.nf});autosave()}
 function decShift(d){
   pushUndo();

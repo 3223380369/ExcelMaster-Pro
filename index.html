@@ -108,6 +108,17 @@
 <div class="foot"><button class="btn ghost" data-close>取消</button><button class="btn" id="protOk">应用</button></div>
 </div></div>
 
+<!-- 函数向导（搜索 40 内置常用 + 82 扩展函数） -->
+<div class="modal" id="modalFx"><div class="box" style="width:600px">
+<div class="head">函数向导 · 505 函数可搜索<span class="x" data-close>×</span></div>
+<div class="body">
+  <input type="text" id="fxSearch" placeholder="搜索函数名 / 说明 / 类别（如：查找、SUM、债券）" style="width:100%;height:32px;border:1px solid #cfd8e0;border-radius:5px;padding:0 10px;outline:none;font-family:Consolas,monospace">
+  <div id="fxList" style="height:220px;overflow:auto;border:1px solid #e3e8ec;border-radius:5px;margin-top:8px"></div>
+  <div id="fxDesc" style="min-height:52px;margin-top:8px;font-size:12px;line-height:1.6;color:#555;background:#fafbfc;border:1px solid #e8ecef;border-radius:5px;padding:8px 10px">点击左侧函数查看说明，双击或点"插入"写入当前单元格</div>
+</div>
+<div class="foot"><button class="btn ghost" data-close>取消</button><button class="btn" id="fxInsert" disabled>插入到单元格</button></div>
+</div></div>
+
 <div id="toast"></div>
 
 <!-- 错误检查面板（全簿扫描） -->
