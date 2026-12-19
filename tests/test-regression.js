@@ -1,6 +1,6 @@
 /* 回归测试：名称框导航 + 透视渲染 + 关键静态断言 */
 const fs = require('fs'), vm = require('vm');
-const ROOT = '/workspace/excel-master/';
+const ROOT = require('path').join(__dirname, '..') + require('path').sep;
 const SRC = ['01-core','02-undo','03-grid','04-edit','05-clipboard','06-charts','07-print','08-io','09-ui'].map(f=>fs.readFileSync(ROOT+'src/js/'+f+'.js','utf-8')).join('\n');
 let pass = 0, fail = 0;
 const t = (n, got, want) => {

@@ -16,7 +16,7 @@ function extractBal(src, marker) {
   }
   throw new Error('未找到 ' + marker);
 }
-const ROOT = '/workspace/excel-master/';
+const ROOT = require('path').join(__dirname, '..') + require('path').sep;
 const key = (r, c) => r + ',' + c;
 const colName = n => { let s = ''; n++; while (n > 0) { n--; s = String.fromCharCode(65 + n % 26) + s; n = Math.floor(n / 26); } return s; };
 const colIdx = s => { let n = 0; for (const ch of s.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; };

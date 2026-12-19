@@ -1,6 +1,6 @@
 /* 本轮功能测试：图表联动 + Alt+Enter 换行 + 打印预览 */
 const fs = require('fs'), vm = require('vm');
-const ROOT = '/workspace/excel-master/';
+const ROOT = require('path').join(__dirname, '..') + require('path').sep;
 let pass = 0, fail = 0;
 const t = (n, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);

@@ -16,7 +16,7 @@ function extractBal(src, marker) {
   }
   throw new Error('未找到 ' + marker);
 }
-const ROOT = '/workspace/excel-master/';
+const ROOT = require('path').join(__dirname, '..') + require('path').sep;
 const key = (r, c) => r + ',' + c;
 /* mock：S1 含 2 处错误（A1=#REF!、B2=#DIV0!），S2 含 1 处（#NAME?） */
 const cells1 = { '0,0': { v: '=REF()' }, '1,1': { v: '=1/0' }, '2,2': { v: '正常' } };

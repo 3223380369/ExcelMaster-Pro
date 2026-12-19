@@ -16,7 +16,7 @@ function extractBal(src, marker) {
   }
   throw new Error('未找到 ' + marker);
 }
-const ROOT = '/workspace/excel-master/';
+const ROOT = require('path').join(__dirname, '..') + require('path').sep;
 const key = (r, c) => r + ',' + c;
 const cells = {};
 const put = (r, c, v, st) => { cells[key(r, c)] = { v }; if (st) cells[key(r, c)].s = st; };

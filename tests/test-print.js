@@ -1,6 +1,6 @@
 /* 打印视图逻辑最终测试（裁剪/隐藏行列/合并/页眉/样式序列化） */
 const fs = require('fs'), vm = require('vm');
-const ROOT = '/workspace/excel-master/';
+const ROOT = require('path').join(__dirname, '..') + require('path').sep;
 let pass = 0, fail = 0;
 const t = (n, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
