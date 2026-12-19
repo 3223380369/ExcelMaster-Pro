@@ -1,6 +1,10 @@
 # 卓越表格 ExcelMaster · Pro
 
-开源免费的 **Excel / WPS 桌面级替代品** — 纯 HTML + JavaScript 打造，由 **HyperFormula（500 函数）** 与 **SheetJS（xlsx 读写）** 驱动，可打包为单文件 EXE，双击即用、无需安装、完全离线。
+[![Build Windows EXE](https://github.com/3223380369/ExcelMaster-Pro/actions/workflows/build-exe.yml/badge.svg)](https://github.com/3223380369/ExcelMaster-Pro/actions/workflows/build-exe.yml)
+[![Release](https://img.shields.io/github/v/release/3223380369/ExcelMaster-Pro)](https://github.com/3223380369/ExcelMaster-Pro/releases)
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE.txt)
+
+开源免费的 **Excel / WPS 桌面级替代品** — 纯 HTML + JavaScript 打造，由 **HyperFormula（505 函数）** 与 **SheetJS（xlsx 读写）** 驱动，可打包为单文件 EXE，双击即用、无需安装、完全离线。
 
 ---
 
@@ -37,7 +41,7 @@
 
 ## 📦 下载安装
 
-到 Releases 页面下载：
+到 [Releases 页面](https://github.com/3223380369/ExcelMaster-Pro/releases) 下载（推送自动构建发布）：
 
 | 文件 | 说明 |
 |---|---|

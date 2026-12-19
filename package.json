@@ -1,11 +1,18 @@
 {
   "name": "excel-master-pro",
   "version": "1.0.0",
-  "description": "卓越表格 ExcelMaster · Pro — 离线可用的 Excel/WPS 级桌面表格应用，HyperFormula(500 函数) + SheetJS + ECharts，冻结窗格/格式刷/行列隐藏/工作表保护/19 种图表",
+  "description": "卓越表格 ExcelMaster · Pro — 离线可用的 Excel/WPS 级桌面表格应用，HyperFormula(505 函数) + SheetJS + ECharts，冻结窗格/格式刷/行列隐藏/工作表保护/透视表/13 种图表",
   "main": "main.js",
   "author": "ExcelMaster",
   "license": "GPL-3.0",
-  "homepage": "./",
+  "homepage": "https://github.com/3223380369/ExcelMaster-Pro#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/3223380369/ExcelMaster-Pro.git"
+  },
+  "bugs": {
+    "url": "https://github.com/3223380369/ExcelMaster-Pro/issues"
+  },
   "scripts": {
     "start": "electron .",
     "dev": "electron . --enable-logging",
