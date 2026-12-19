@@ -134,7 +134,9 @@ excel-master/
 - **自动保存**：浏览器 localStorage 约 5MB 上限（超限会明确告警提示导出），EXE 版设置可存 EXE 同目录
 - **VBA**：不兼容 `.xlsm` 二进制宏，请使用内置 JavaScript 宏系统
 - **VLOOKUP 大表**：HyperFormula 3.x 为线性扫描（10 万行约 0.9s），建议改用 INDEX+MATCH
+- **性能基线**：`npm run bench` 可复现引擎级基线——hfBuild 500×10 含公式 143ms · 单格编辑×200 共 11ms（传递依赖优化）· SUBTOTAL 2000 数值 1.6ms · 多表 20×100 构建 113ms
 - **formulajs 统计桥的安全边界**：`lib/formula.min.js`（SUMIFS/COUNTIF/DSUM 等条件函数实现）内部使用 eval 构造条件表达式——威胁模型为**本地单机应用，公式作者即使用者**（无跨用户数据流，自担自输入）；已通过引擎隔离将公式执行限定为计算语义。对外发布环境中处理不可信来源的公式数据前，请先审阅该库实现
+- **第三方许可**：19 个依赖库许可清单见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
 - **CSV 导入防护**：DDE/远程加载类危险公式载荷（`=cmd|`/`=powershell|`/`HYPERLINK(`/`WEBSERVICE(` 等）会被拦截并转为文本（保留原值可查看）
 
 ## 📄 许可证
