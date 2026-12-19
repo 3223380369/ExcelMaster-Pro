@@ -109,6 +109,17 @@
 </div></div>
 
 <div id="toast"></div>
+
+<!-- 错误检查面板（全簿扫描） -->
+<div class="modal" id="modalErrors"><div class="box" style="width:540px">
+<div class="head">错误检查 · 全簿扫描<span class="x" data-close>×</span></div>
+<div class="body" style="max-height:64vh;overflow:auto">
+<div id="errMsg" style="font-size:13px;color:#555"></div>
+<div id="errList" style="margin-top:8px"></div>
+</div>
+<div class="foot"><button class="btn" data-close>关闭</button></div>
+</div></div>
+
 <input type="file" id="fileOpen" accept=".json,.myexcel.json" style="display:none">
 <input type="file" id="fileXLSX" accept=".xlsx,.xls,.xlsm,.xlsb" style="display:none">
 <input type="file" id="fileCSV" accept=".csv,.txt" style="display:none">

@@ -3,6 +3,46 @@
    （由 build-split.py 从 index.html 拆分生成，勿手改行序；改 index.html 后重跑脚本）
    ================================================================ */
 "use strict";
+/* ================= 公式错误检查面板（全簿扫描，最多列 300 处） ================= */
+function scanErrors(){
+  const results=[];
+  for(let si=0;si<WB.sheets.length&&results.length<300;si++){
+    const s=WB.sheets[si];
+    for(const k in s.cells){
+      const[r,c]=k.split(',').map(Number);
+      const v=cellVal(r,c,si);
+      if(isErr(v)){
+        results.push({si,name:s.name,r,c,err:errStr(v),f:String(s.cells[k].v??'')});
+        if(results.length>=300)break;
+      }
+    }
+  }
+  return results;
+}
+function showErrors(){
+  const results=scanErrors();
+  const box=document.getElementById('errList');
+  const msg=$('errMsg');
+  if(!results.length){
+    msg.textContent='未发现错误单元格 ✓（全簿扫描完成）';
+    box.innerHTML='';
+  }else{
+    msg.textContent='共 '+results.length+' 处错误'+(results.length>=300?'（已达上限）':'')+'，点击跳转：';
+    box.innerHTML=results.map((x,n)=>'<div class="eitem" data-n="'+n+'" style="padding:3px 10px;cursor:pointer;border-bottom:1px solid #f0f3f6">'+
+      '<b style="color:#c0392b">'+esc(x.err)+'</b> ['+esc(x.name)+'] '+refStr(x.r,x.c)+' : '+esc(x.f.length>40?x.f.slice(0,40)+'…':x.f)+'</div>').join('');
+    box.querySelectorAll('.eitem').forEach(el=>{
+      el.addEventListener('click',()=>{
+        const x=results[+el.dataset.n];
+        if(x.si!==WB.active){WB.active=x.si;buildGrid();renderTabs()}
+        gotoCell(x.r,x.c);
+      });
+      el.addEventListener('mouseenter',()=>el.style.background='#fdeaea');
+      el.addEventListener('mouseleave',()=>el.style.background='');
+    });
+  }
+  openModal('modalErrors');
+}
+
 /* ================= 工作表管理 ================= */
 function renderTabs(){
   document.querySelectorAll('.sTab').forEach(t=>t.remove());
@@ -27,6 +67,18 @@ function renderTabs(){
           if(!cv)toast('标签颜色已清除');
         }})),
         ...(s.pivot&&window.MX&&MX._pivotRefresh?[{label:'🔄 刷新透视表',fn:()=>MX._pivotRefresh(i)}]:[]),
+        {label:'⬅ 左移工作表',fn:()=>{
+          if(i<=0)return toast('已在最左侧');
+          pushUndoWB();
+          [WB.sheets[i-1],WB.sheets[i]]=[WB.sheets[i],WB.sheets[i-1]];
+          if(WB.active===i)WB.active=i-1;else if(WB.active===i-1)WB.active=i;
+          renderTabs();autosave()}},
+        {label:'➡ 右移工作表',fn:()=>{
+          if(i>=WB.sheets.length-1)return toast('已在最右侧');
+          pushUndoWB();
+          [WB.sheets[i+1],WB.sheets[i]]=[WB.sheets[i],WB.sheets[i+1]];
+          if(WB.active===i)WB.active=i+1;else if(WB.active===i+1)WB.active=i;
+          renderTabs();autosave()}},
         {label:'插入新表',fn:()=>insertSheetAt(i)},
         {label:'删除工作表',fn:()=>{
           if(WB.sheets.length<=1)return toast('至少保留一个工作表');

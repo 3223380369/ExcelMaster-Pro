@@ -57,6 +57,7 @@ const MENUS={
     {label:'降序排序',fn:()=>sortSel(-1)},
   ],
   '审阅':[
+    {label:'错误检查面板…',fn:showErrors},
     {label:'保护工作表…',fn:protectSheet},
     {label:'加密导出工作簿…',fn:()=>window.exportEncrypted&&window.exportEncrypted()},
     {label:'解密导入工作簿…',fn:()=>window.importEncrypted&&window.importEncrypted()},
@@ -139,6 +140,7 @@ function buildRibbon(){
   sep();
   btn('＋插行','插入行',()=>shiftRC('row',sel.r1,1));
   btn('＋插列','插入列',()=>shiftRC('col',sel.c1,1));
+  btn('⚠ 错误','错误检查（全簿扫描 #REF! 等错误单元格）',showErrors);
   btn('🔒','工作表保护',protectSheet);
 }
 function setNumFmt(v){selStyle(s=>{if(v)s.nf=v;else delete s.nf});autosave()}
