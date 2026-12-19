@@ -420,11 +420,17 @@ function importCSV(txt){
     else cellv+=ch;
   }
   if(cellv!==''||row.length){row.push(cellv);rows.push(row)}
+  /* CSV 公式注入防护（CVE-2018-10561 类 DDE 载荷）：命中即告警并以文本形式写入（前缀 '） */
+  const danger=/(^\s*=)(cmd\||powershell\||DDE\(|Microsoft\.XMLHTTP|Microsoft\.XMLDOM|HYPERLINK\(|WEBSERVICE\()/i;
+  let blocked=0;
   rows.forEach((cols,r)=>cols.forEach((v,c)=>{
-    if(v!==''){const cell=ensureCell(r,c);cell.v=autoType(v)}
+    if(v==='')return;
+    if(danger.test(v)){blocked++;v="'"+v;}
+    const cell=ensureCell(r,c);cell.v=autoType(v);
   }));
   s.nr=Math.max(120,rows.length+5);
-  hfBuild();buildGrid();autosave();toast('CSV 已导入 '+rows.length+' 行');
+  hfBuild();buildGrid();autosave();
+  toast('CSV 已导入 '+rows.length+' 行'+(blocked?(' · ⚠️ 已拦截 '+blocked+' 个危险公式（DDE/远程加载载荷，转为文本）'):''));
 }
 $('fileCSV').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return;
