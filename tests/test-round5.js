@@ -52,7 +52,7 @@ t('S4 commitEdit 自动 wrap', SRC.includes("cellE.s.wrap=1"), true);
 t('S5 自动行高 19px/行', SRC.includes("lines*19+6"), true);
 t('S6 行高变化后 buildGrid', SRC.includes("if(heightChanged)buildGrid()"), true);
 t('S7 图表联动挂载 refreshAll', /function refreshAll\(\)\{[\s\S]*?scheduleChartUpdate\(\);[\s\S]*?emit\('sheetActive'/.test(SRC), true);
-t('S8 图表联动挂载 refreshCell', /function refreshCell\(r,c\)\{[\s\S]*?scheduleChartUpdate\(\);\n\}/.test(SRC), true);
+t('S8 图表联动挂载 refreshCell', /function refreshCell\(r,c\)\{[\s\S]*?scheduleChartUpdate\(\);\s*\}/.test(SRC), true);
 t('S9 setOption 第二参 false', SRC.includes("ch.title),false)"), true);
 t('S10 预览按钮逻辑', html.includes("prPreview").valueOf ? SRC.includes("$('prPreview').addEventListener") : false, true);
 t('S11 预览填充 previewBody', SRC.includes("getElementById('previewBody').innerHTML"), true);

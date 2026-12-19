@@ -7,7 +7,8 @@ const t = (n, got, want) => {
   console.log((ok ? 'PASS' : 'FAIL') + ' ' + n + ' → ' + J(got).slice(0, 70) + (ok ? '' : ' 期望 ' + J(want)));
   ok ? pass++ : fail++;
 };
-const ui = fs.readFileSync('/workspace/excel-master/src/js/09-ui.js', 'utf-8');
+const ROOT = require('path').join(__dirname, '..') + require('path').sep;
+const ui = fs.readFileSync(ROOT + 'src/js/09-ui.js', 'utf-8');
 function extractBetween(src, a, b) { const i = src.indexOf(a); const j = src.indexOf(b, i); return src.slice(i, j); }
 function extractBal(src, marker) {
   const i = src.indexOf(marker); let d = 0, st = false;
@@ -49,7 +50,7 @@ t('W5 插入写入编辑器', editTpl, '=SUM(B2:B10)');
 /* D 组：静态断言 */
 t('D1 fxIcon 绑定', ui.includes("fxIcon').addEventListener('click',openFxWizard)"), true);
 t('D2 菜单入口', ui.includes('函数向导…'), true);
-t('D3 _extFns 导出', fs.readFileSync('/workspace/excel-master/plugins/15-functions.js', 'utf-8').includes('window.MX._extFns = Object.keys(IF_)'), true);
-t('D4 modalFx 元素', ['id="modalFx"', 'id="fxSearch"', 'id="fxList"', 'id="fxInsert"'].every(k => fs.readFileSync('/workspace/excel-master/index.html', 'utf-8').includes(k)), true);
+t('D3 _extFns 导出', fs.readFileSync(ROOT + 'plugins/15-functions.js', 'utf-8').includes('window.MX._extFns = Object.keys(IF_)'), true);
+t('D4 modalFx 元素', ['id="modalFx"', 'id="fxSearch"', 'id="fxList"', 'id="fxInsert"'].every(k => fs.readFileSync(ROOT + 'index.html', 'utf-8').includes(k)), true);
 console.log('\n=== 函数向导测试: ' + pass + ' PASS / ' + fail + ' FAIL ===');
 process.exit(fail ? 1 : 0);
