@@ -1,0 +1,77 @@
+{
+  "name": "excel-master-pro",
+  "version": "1.0.0",
+  "description": "卓越表格 ExcelMaster · Pro — 离线可用的 Excel/WPS 级桌面表格应用，HyperFormula(500 函数) + SheetJS + ECharts，冻结窗格/格式刷/行列隐藏/工作表保护/19 种图表",
+  "main": "main.js",
+  "author": "ExcelMaster",
+  "license": "GPL-3.0",
+  "homepage": "./",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --enable-logging",
+    "pack": "electron-builder --dir",
+    "build:portable": "electron-builder --win portable --x64",
+    "build:installer": "electron-builder --win nsis --x64",
+    "build:all": "electron-builder --win portable nsis --x64",
+    "postinstall": "echo 依赖已安装，下一步：npm run build:portable 输出单文件 EXE"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "com.excelmaster.app",
+    "productName": "卓越表格 ExcelMaster",
+    "copyright": "Copyright © 2026 ExcelMaster · GPL-3.0",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "lib/**/*",
+      "plugins/**/*",
+      "assets/**/*",
+      "icon.ico",
+      "!**/*.md",
+      "!**/_*",
+      "!**/.DS_Store"
+    ],
+    "win": {
+      "target": [
+        { "target": "portable", "arch": ["x64"] },
+        { "target": "nsis", "arch": ["x64"] }
+      ],
+      "icon": "icon.ico",
+      "artifactName": "ExcelMaster-${version}-${arch}.${ext}",
+      "requestedExecutionLevel": "asInvoker",
+      "publisherName": "ExcelMaster",
+      "verifyUpdateCodeSignature": false
+    },
+    "portable": {
+      "artifactName": "ExcelMaster-${version}-portable.exe",
+      "requestExecutionLevel": "user"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ExcelMaster",
+      "license": "LICENSE.txt",
+      "artifactName": "ExcelMaster-Setup-${version}.${ext}"
+    },
+    "fileAssociations": [
+      { "ext": "xlsx", "name": "Excel 工作簿", "role": "Editor" },
+      { "ext": "csv", "name": "CSV 文件", "role": "Editor" }
+    ],
+    "asar": true,
+    "asarUnpack": ["lib/**/*", "plugins/**/*"],
+    "compression": "maximum",
+    "removePackageScripts": true,
+    "nodeGypRebuild": false
+  }
+}

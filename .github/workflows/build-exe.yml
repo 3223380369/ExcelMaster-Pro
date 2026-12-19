@@ -1,0 +1,92 @@
+name: Build Windows EXE
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Syntax check core files
+        shell: pwsh
+        run: |
+          node -c "require('./main.js')" 2>$null; if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1) { exit 1 }
+          node --check main.js
+          node --check preload.js
+          node --check plugins/00-core.js
+          node --check plugins/15-functions.js
+          node --check plugins/89-macro.js
+          node --check plugins/99-security.js
+          Write-Output "OK: JS syntax verified"
+
+      - name: Build EXE (portable + NSIS installer)
+        run: npx electron-builder --win portable nsis --x64
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Verify plugins packed into app.asar
+        run: |
+          $asar = "dist\win-unpacked\resources\app.asar"
+          if (-not (Test-Path $asar)) { Write-Error "FATAL: app.asar not found"; exit 1 }
+          $list = (npx asar list $asar) -join "`n"
+          if ($list -notmatch "plugins[/\\]15-functions\.js") { Write-Error "FATAL: plugins/15-functions.js missing"; exit 1 }
+          if ($list -notmatch "plugins[/\\]89-macro\.js") { Write-Error "FATAL: plugins/89-macro.js missing"; exit 1 }
+          if ($list -notmatch "lib[/\\]hyperformula\.min\.js") { Write-Error "FATAL: hyperformula missing"; exit 1 }
+          Write-Output "OK: plugins + libs verified in app.asar"
+
+      - name: List artifacts
+        run: Get-ChildItem dist -Recurse -File | Select-Object Name, Length | Format-Table | Out-String
+        if: always()
+
+      - name: Upload EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ExcelMaster-Windows-EXE
+          path: |
+            dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $files = Get-ChildItem dist -Filter *.exe | ForEach-Object { $_.FullName }
+          gh release view v1.0.0 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create v1.0.0 @files `
+              --title "卓越表格 ExcelMaster v1.0.0" `
+              --notes "Windows 桌面版（绿色版 + 安装版）。
+
+          ## 本版亮点
+          - HyperFormula 引擎 + 77 扩展函数 = 500 个函数（含金融债券族/动态数组）
+          - 冻结窗格 / 格式刷 / 行列隐藏 / 工作表保护 / 跨表查找
+          - 19 种 ECharts 图表 / 原生 PDF 导出 / 工作簿 AES 加密
+          - JavaScript 宏系统（Ctrl+Alt+M）
+
+          ## 安装说明
+          - 便携版（-portable.exe）：下载后双击即可运行，无需安装
+          - 安装版（-Setup.exe）：双击安装到系统，自动关联 .xlsx/.csv"
+          } else {
+            gh release upload v1.0.0 @files --clobber
+          }
