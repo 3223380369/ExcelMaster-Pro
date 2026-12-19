@@ -122,6 +122,19 @@ document.addEventListener('keydown',e=>{
   if(ctrl&&e.key.toLowerCase()==='b'){e.preventDefault();return toggleStyle('b')}
   if(ctrl&&e.key.toLowerCase()==='i'){e.preventDefault();return toggleStyle('i')}
   if(ctrl&&e.key.toLowerCase()==='u'){e.preventDefault();return toggleStyle('u')}
+  if(ctrl&&e.key===';'){e.preventDefault();return insertTodayDate()}
+/* Ctrl+; 插入今天日期（Excel 语义） */
+function insertTodayDate(){
+  if(isProtected()){toast('工作表已保护');return}
+  pushUndo();
+  const cell=ensureCell(cur.r,cur.c);
+  const p=x=>String(x).padStart(2,'0');
+  const d=new Date();
+  cell.v=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  hfUpdateCell(WB.active,cur.r,cur.c,cell.v);
+  refreshCell(cur.r,cur.c);autosave();
+  toast('已插入今天日期：'+cell.v);
+}
   if(ctrl&&e.shiftKey&&e.key.toLowerCase()==='v'){e.preventDefault();return openChartModal()}
   switch(e.key){
     case 'ArrowUp':e.preventDefault();moveSel(-1,0,e.shiftKey);break;

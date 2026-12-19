@@ -106,7 +106,12 @@ $('grid').addEventListener('contextmenu',e=>{
   const baseItems=[
     {label:'剪切',acc:'Ctrl+X',fn:()=>document.execCommand('cut')},
     {label:'复制',acc:'Ctrl+C',fn:()=>{document.execCommand('copy')}},
-    {label:'粘贴',acc:'Ctrl+V',fn:()=>toast('请按 Ctrl+V 粘贴')},'-',
+    {label:'粘贴',acc:'Ctrl+V',fn:()=>toast('请按 Ctrl+V 粘贴')},
+    ...(clip?[
+      {label:'📋 粘贴为数值',fn:pasteValues},
+      {label:'🎨 粘贴为格式',fn:pasteFormats},
+      {label:'🔁 粘贴并转置',fn:pasteTranspose},
+    ]:[]),'-',
     {label:'插入图表…',acc:'Ctrl+Shift+V',fn:openChartModal},'-',
     {label:'在上方插入行',fn:()=>shiftRC('row',sel.r1,1)},
     {label:'在左侧插入列',fn:()=>shiftRC('col',sel.c1,1)},
@@ -116,6 +121,7 @@ $('grid').addEventListener('contextmenu',e=>{
     {label:'降序排序 ⬇',fn:()=>sortSel(-1)},'-',
     {label:'合并/拆分单元格',fn:toggleMerge},
     {label:'格式刷（从当前格）',fn:formatPainter},
+    {label:'导出选区为 CSV',fn:()=>exportCSV({r1:sel.r1,r2:sel.r2,c1:sel.c1,c2:sel.c2})},
     {label:'清除内容',acc:'Del',fn:()=>clearSelection()},
   ];
   const pluginItems=(window._pluginCtxItems||[]).map(it=>({label:it.label,fn:it.fn}));
@@ -330,12 +336,15 @@ function openLocalXLSX(){
 }
 
 /* ---- CSV ---- */
-function exportCSV(){
-  const s=SH();let out='';
-  for(let r=0;r<s.nr;r++){
+function exportCSV(range){
+  const s=SH();
+  const r1=range?range.r1:0, r2=range?range.r2:(s.nr||120)-1;
+  const c1=range?range.c1:0, c2=range?range.c2:(s.nc||32)-1;
+  let out='';
+  for(let r=r1;r<=r2;r++){
     if(isRowHidden(r))continue;
     const cols=[];
-    for(let c=0;c<s.nc;c++){
+    for(let c=c1;c<=c2;c++){
       let v=cellVal(r,c);if(isErr(v))v=errStr(v);
       let x=fmtCell(getCell(r,c),v);
       if(x.includes(',')||x.includes('"')||x.includes('\n'))x='"'+x.replace(/"/g,'""')+'"';
@@ -343,8 +352,8 @@ function exportCSV(){
     }
     out+=cols.join(',')+'\n';
   }
-  download((SH().name||'sheet')+'.csv','\ufeff'+out,'text/csv');
-  toast('CSV 已导出');
+  download((s.name||'sheet')+(range?'-选区':'')+'.csv','\ufeff'+out,'text/csv');
+  toast(range?('选区 CSV 已导出（'+(r2-r1+1)+'×'+(c2-c1+1)+'）'):'CSV 已导出');
 }
 function importCSV(txt){
   if(isProtected()){toast('工作表已保护');return}

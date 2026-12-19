@@ -5,6 +5,52 @@
 "use strict";
 /* ================= 复制/剪切/粘贴 + 格式刷 ================= */
 let clip=null,copyCut=false;
+/* ================= 选择性粘贴（Excel 语义：仅数值/仅格式/转置） ================= */
+function pasteValues(){
+  if(!clip){toast('剪贴板为空，请先复制');return}
+  if(isProtected()){toast('工作表已保护');return}
+  pushUndo();
+  const rows=clip.r2-clip.r1+1,cols=clip.c2-clip.c1+1;
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+    const v=cellVal(clip.r1+i,clip.c1+j);        /* 公式取引擎计算值 */
+    const cell=ensureCell(sel.r1+i,sel.c1+j);
+    cell.v=isErr(v)?errStr(v):(v===''?'':v);
+    delete cell.s;                                /* 仅数值：不携带样式 */
+  }
+  setSel(sel.r1,sel.c1,sel.r1+rows-1,sel.c1+cols-1);
+  hfBuild();recalcAll();autosave();
+  toast('已粘贴为数值（'+rows+'×'+cols+'，公式转为计算值）');
+}
+function pasteFormats(){
+  if(!clip){toast('剪贴板为空，请先复制');return}
+  if(isProtected()){toast('工作表已保护');return}
+  pushUndo();
+  const rows=clip.r2-clip.r1+1,cols=clip.c2-clip.c1+1;
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+    const src=getCell(clip.r1+i,clip.c1+j);
+    const cell=ensureCell(sel.r1+i,sel.c1+j);
+    if(src&&src.s)cell.s=JSON.parse(JSON.stringify(src.s));else delete cell.s;
+    /* 仅格式：值保持不变 */
+  }
+  recalcAll();autosave();
+  toast('已粘贴格式（值保持不变）');
+}
+function pasteTranspose(){
+  if(!clip){toast('剪贴板为空，请先复制');return}
+  if(isProtected()){toast('工作表已保护');return}
+  pushUndo();
+  const rows=clip.r2-clip.r1+1,cols=clip.c2-clip.c1+1;
+  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+    const src=getCell(clip.r1+i,clip.c1+j);
+    const cell=ensureCell(sel.r1+j,sel.c1+i);     /* 行列互换 */
+    let v=src?cellVal(clip.r1+i,clip.c1+j):'';    /* 转置后引用必然错位：公式转为值（与 Excel 一致） */
+    cell.v=isErr(v)?errStr(v):(v===''?'':v);
+    if(src&&src.s)cell.s=JSON.parse(JSON.stringify(src.s));else delete cell.s;
+  }
+  hfBuild();recalcAll();autosave();
+  setSel(sel.r1,sel.c1,sel.r1+cols-1,sel.c1+rows-1);
+  toast('已粘贴并转置（'+rows+'×'+cols+' → '+cols+'×'+rows+'，公式转为值）');
+}
 function rangeTSV(r1,c1,r2,c2){
   const rows=[];
   for(let r=r1;r<=r2;r++){
