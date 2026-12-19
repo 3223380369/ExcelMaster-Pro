@@ -9,12 +9,13 @@
 <body>
 <div id="loadMask"><div class="sp"></div><div>卓越表格正在加载公式引擎（HyperFormula · 400+ 函数）…</div></div>
 <div id="app">
-  <div id="titleBar"><span class="logo">卓越表格</span><span style="opacity:.6">ExcelMaster · Pro</span><span class="wbname" id="wbName">工作簿1</span><span class="spacer"></span><span style="font-size:12px;opacity:.85">离线单机 · 兼容 Excel/WPS · 500 函数 · xlsx/csv/json/pdf</span></div>
+  <div id="titleBar"><span class="logo">卓越表格</span><span style="opacity:.6">ExcelMaster · Pro</span><span class="wbname" id="wbName">工作簿1</span><span class="spacer"></span><span style="font-size:12px;opacity:.85">离线单机 · 兼容 Excel/WPS · 505 函数 · xlsx/csv/json/pdf</span></div>
   <div id="menuBar"></div>
-  <div id="ribbon"></div>
+  <div id="ribbon"><div id="ribbonTabs"></div><div id="ribbonBody"></div></div>
   <div id="formulaBar">
     <input id="nameBox" value="A1" spellcheck="false" title="名称框：输入 A5 / A1:B10 / Sheet2!A3 后回车跳转"><div id="fxIcon">fx</div>
     <input id="formulaInput" spellcheck="false">
+    <button id="fxOk" title="确认输入（Enter）" style="display:none">✓</button><button id="fxCancel" title="取消编辑（Esc）" style="display:none">✕</button>
   </div>
   <div id="gridWrap"><div id="gridInner">
     <table id="grid"><colgroup id="colgroup"></colgroup><thead><tr id="colHeadRow"></tr></thead><tbody id="tbody"></tbody></table>
@@ -117,6 +118,30 @@
   <div id="fxDesc" style="min-height:52px;margin-top:8px;font-size:12px;line-height:1.6;color:#555;background:#fafbfc;border:1px solid #e8ecef;border-radius:5px;padding:8px 10px">点击左侧函数查看说明，双击或点"插入"写入当前单元格</div>
 </div>
 <div class="foot"><button class="btn ghost" data-close>取消</button><button class="btn" id="fxInsert" disabled>插入到单元格</button></div>
+</div></div>
+
+<!-- 单元格格式对话框（Ctrl+1，应用到选区） -->
+<div class="modal" id="modalFormat"><div class="box" style="width:540px">
+<div class="head">单元格格式 · 应用到选区<span class="x" data-close>×</span></div>
+<div class="body">
+  <fieldset style="border:1px solid #d8dee4;border-radius:6px;padding:8px 12px"><legend>数字</legend>
+    <div class="frow"><label>类别</label><select id="fmtNf"><option value="">常规</option><option value="num:2">数值</option><option value="pct:1">百分比</option><option value="cur:¥:2">货币</option><option value="date">日期</option><option value="sci">科学计数</option><option value="text">文本</option></select></div>
+  </fieldset>
+  <fieldset style="border:1px solid #d8dee4;border-radius:6px;padding:8px 12px"><legend>对齐</legend>
+    <div class="frow"><label>水平</label><select id="fmtHa"><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option></select></div>
+    <div class="frow"><label>垂直</label><select id="fmtVa"><option value="top">顶端</option><option value="middle">居中</option><option value="bottom">底端</option></select></div>
+    <div class="frow"><label>换行</label><input type="checkbox" id="fmtWrap"></div>
+  </fieldset>
+  <fieldset style="border:1px solid #d8dee4;border-radius:6px;padding:8px 12px"><legend>字体</legend>
+    <div class="frow"><label>样式</label><label><input type="checkbox" id="fmtBold">粗体</label><label><input type="checkbox" id="fmtItalic">斜体</label><label><input type="checkbox" id="fmtUnderline">下划线</label><label><input type="checkbox" id="fmtStrike">删除线</label></div>
+    <div class="frow"><label>字体</label><select id="fmtFont"><option value="">默认</option><option>微软雅黑</option><option>宋体</option><option>黑体</option><option>Arial</option><option>Times New Roman</option><option>Consolas</option></select><label style="width:auto">字号</label><input type="number" id="fmtSize" value="13" min="8" max="72" style="width:60px"></div>
+    <div class="frow"><label>颜色</label><input type="color" id="fmtColor" value="#333333"></div>
+  </fieldset>
+  <fieldset style="border:1px solid #d8dee4;border-radius:6px;padding:8px 12px"><legend>填充</legend>
+    <div class="frow"><label>背景色</label><input type="color" id="fmtBg" value="#ffffff"></div>
+  </fieldset>
+</div>
+<div class="foot"><button class="btn ghost" data-close>取消</button><button class="btn" id="fmtApply">应用到选区</button></div>
 </div></div>
 
 <div id="toast"></div>

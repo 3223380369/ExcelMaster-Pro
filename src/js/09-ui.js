@@ -91,61 +91,242 @@ function closeMenus(){document.querySelectorAll('#menuBar .menu.open').forEach(m
 document.addEventListener('click',closeMenus);
 
 /* ================= 工具栏 ================= */
+let ribbonCollapsed=false;
+function applyCollapse(){
+  const r=document.getElementById('ribbon');
+  if(r)r.classList.toggle('ribbonCollapsed',ribbonCollapsed);
+}
 function buildRibbon(){
-  const rb=$('ribbon');
-  const btn=(html,title,fn,id)=>{const b=document.createElement('button');b.className='tbtn';b.innerHTML=html;b.title=title;b.addEventListener('click',fn);if(id)b.id=id;rb.appendChild(b);return b};
-  const sep=()=>rb.appendChild(Object.assign(document.createElement('span'),{className:'tsep'}));
-  btn('新建','新建工作簿 Ctrl+N',()=>newWorkbook(true));
-  btn('打开','打开文件 Ctrl+O',openLocalXLSX);
-  btn('保存','保存为 xlsx Ctrl+S',saveXLSX);
-  sep();
-  btn('↶','撤销 Ctrl+Z',doUndo);btn('↷','重做 Ctrl+Y',doRedo);
-  const pb=btn('🖌️','格式刷：拾取当前格格式→点击目标区域（双击=连续应用）',formatPainter);
-  pb.addEventListener('dblclick',formatPainterSticky);
-  sep();
-  btn('📊 图表','插入图表 Ctrl+Shift+V',openChartModal);
-  btn('🔍 查找','查找替换（跨表）Ctrl+F',()=>openModal('modalFind'));
-  btn('🖨','打印设置',openPrint);
-  btn('🧊','冻结窗格（至当前格）',()=>setFreeze('both'));
-  btn('👁','隐藏选中行列',()=>{hideRows(true);hideCols(true)});
-  sep();
-  const fmtBtns=[
-    ['𝐁','加粗 Ctrl+B','b'],['𝑰','斜体 Ctrl+I','i'],['𝐔','下划线 Ctrl+U','u'],['𝐒','删除线','st']];
-  fmtBtns.forEach(([h,t,p])=>btn(h,t,()=>toggleStyle(p)));
-  const colorIn=(label,styleKey,title)=>{
+  const tabs=$('ribbonTabs'),body=$('ribbonBody');
+  tabs.innerHTML='';body.innerHTML='';
+  const grp=(parent,label,fn)=>{
+    const g=document.createElement('div');g.className='rgroup';
+    const it=document.createElement('div');it.className='rItems';g.appendChild(it);
+    const lb=document.createElement('div');lb.className='rLabel';lb.textContent=label;g.appendChild(lb);
+    parent.appendChild(g);fn(it);return it;
+  };
+  const btn=(parent,html,title,fn)=>{const b=document.createElement('button');b.className='tbtn';b.innerHTML=html;b.title=title;b.addEventListener('click',fn);parent.appendChild(b);return b};
+  const colorIn=(parent,label,styleKey,title)=>{
     const l=document.createElement('label');l.className='tbtn';l.style.padding='0 2px';l.title=title;
     l.innerHTML=`<span style="font-size:11px">${label}</span><input type="color" class="tcol" value="#1a5fb4">`;
     l.querySelector('input').addEventListener('input',e=>selSetStyle(styleKey,e.target.value));
-    rb.appendChild(l);
+    parent.appendChild(l);
   };
-  colorIn('A','fc','字体颜色');colorIn('◧','bg','填充颜色');
-  btn('◫','所有边框',()=>applyBorders('all'));
-  btn('⏎','自动换行',()=>toggleStyle('wrap'));
-  btn('⊞','合并/拆分',toggleMerge);
-  sep();
-  const ff=document.createElement('select');ff.className='tsel';ff.innerHTML='<option value="">字体</option>'+['微软雅黑','宋体','黑体','楷体','仿宋','Arial','Times New Roman','Consolas','Courier New','Calibri','Helvetica','Segoe UI'].map(f=>`<option>${f}</option>`).join('');
-  ff.addEventListener('change',()=>selSetStyle('ff',ff.value||null));rb.appendChild(ff);
-  const fs=document.createElement('select');fs.className='tsel';fs.style.width='52px';
-  fs.innerHTML=[9,10,11,12,13,14,16,18,20,22,24,28,32].map(n=>`<option ${n===13?'selected':''}>${n}</option>`).join('');
-  fs.addEventListener('change',()=>selSetStyle('fs',+fs.value||null));rb.appendChild(fs);
-  sep();
-  const align=(sym,ha,title)=>btn(sym,title,()=>selSetStyle('ha',ha));
-  align('⯇','left','左对齐');align('≡','center','居中');align('⯈','right','右对齐');
-  const valign=(sym,va,title)=>btn(sym,title,()=>selSetStyle('va',va));
-  valign('⤒','top','顶端对齐');valign('⇔','middle','垂直居中');valign('⤓','bottom','底端对齐');
-  sep();
-  const nf=document.createElement('select');nf.className='tsel';nf.id='nfSel';
-  nf.innerHTML='<option value="">常规</option><option value="num:2">数值</option><option value="pct:1">百分比</option><option value="cur:¥:2">货币</option><option value="date">日期</option><option value="sci">科学计数</option><option value="text">文本</option>';
-  nf.addEventListener('change',()=>setNumFmt(nf.value||''));rb.appendChild(nf);
-  btn('.00+','增加小数位',()=>decShift(1));btn('.00−','减少小数位',()=>decShift(-1));
-  sep();
-  btn('＋插行','插入行',()=>shiftRC('row',sel.r1,1));
-  btn('＋插列','插入列',()=>shiftRC('col',sel.c1,1));
-  btn('⚠ 错误','错误检查（全簿扫描 #REF! 等错误单元格）',showErrors);
-  btn('🔒','工作表保护',protectSheet);
+  const selIn=(parent,html,width,fn)=>{
+    const s=document.createElement('select');s.className='tsel';if(width)s.style.width=width;
+    s.innerHTML=html;s.addEventListener('change',e=>fn(e.target.value));parent.appendChild(s);return s;
+  };
+  const mk=(name,build,first)=>{
+    const tab=document.createElement('span');tab.className='rtab'+(first?' active':'');tab.textContent=name;
+    const set=document.createElement('div');set.className='rgroupset';if(!first)set.style.display='none';
+    build(set);
+    tab.addEventListener('click',()=>{
+      tabs.querySelectorAll('.rtab').forEach(x=>x.classList.remove('active'));
+      tab.classList.add('active');
+      body.querySelectorAll('.rgroupset').forEach(x=>x.style.display='none');
+      set.style.display='flex';
+      ribbonCollapsed=false;applyCollapse();
+    });
+    tab.addEventListener('dblclick',()=>{
+      ribbonCollapsed=!ribbonCollapsed;applyCollapse();
+      toast(ribbonCollapsed?'功能区已折叠（双击选项卡展开）':'功能区已展开');
+    });
+    tabs.appendChild(tab);body.appendChild(set);
+  };
+
+  /* ===== 文件 ===== */
+  mk('文件',(it)=>{
+    grp(it,'文档',g=>{
+      btn(g,'新建','新建工作簿 Ctrl+N',()=>newWorkbook(true));
+      btn(g,'打开','打开文件 Ctrl+O',openLocalXLSX);
+      btn(g,'保存','保存为 xlsx Ctrl+S',saveXLSX);
+      btn(g,'工程','保存工程文件(.json)',saveJSON);
+    });
+    grp(it,'导入导出',g=>{
+      btn(g,'CSV↓','导出当前表为 CSV',()=>exportCSV());
+      btn(g,'CSV↑','导入 CSV',()=>$('fileCSV').click());
+      btn(g,'PDF','导出 PDF（含页码）',openPrint);
+    });
+  },true);
+  /* ===== 开始 ===== */
+  mk('开始',(it)=>{
+    grp(it,'剪贴板',g=>{
+      btn(g,'↶','撤销 Ctrl+Z',doUndo);
+      btn(g,'↷','重做 Ctrl+Y',doRedo);
+      const pb=btn(g,'🖌️','格式刷：拾取当前格格式→点击目标区域（双击=连续应用）',formatPainter);
+      pb.addEventListener('dblclick',formatPainterSticky);
+    });
+    grp(it,'字体',g=>{
+      [['𝐁','加粗 Ctrl+B','b'],['𝑰','斜体 Ctrl+I','i'],['𝐔','下划线 Ctrl+U','u'],['𝐒','删除线','st']]
+        .forEach(([h,t,p])=>btn(g,h,t,()=>toggleStyle(p)));
+      colorIn(g,'A','fc','字体颜色');colorIn(g,'◧','bg','填充颜色');
+      selIn(g,'<option value="">字体</option>'+['微软雅黑','宋体','黑体','楷体','仿宋','Arial','Times New Roman','Consolas','Calibri','Segoe UI'].map(f=>`<option>${f}</option>`).join(''),null,v=>selSetStyle('ff',v||null));
+      selIn(g,[9,10,11,12,13,14,16,18,20,22,24,28,32].map(n=>`<option ${n===13?'selected':''}>${n}</option>`).join(''),'52px',v=>selSetStyle('fs',+v||null));
+    });
+    grp(it,'对齐',g=>{
+      [['⯇','left','左对齐'],['≡','center','居中'],['⯈','right','右对齐']].forEach(([s,v,t])=>btn(g,s,t,()=>selSetStyle('ha',v)));
+      [['⤒','top','顶端对齐'],['⇔','middle','垂直居中'],['⤓','bottom','底端对齐']].forEach(([s,v,t])=>btn(g,s,t,()=>selSetStyle('va',v)));
+      btn(g,'⏎','自动换行',()=>toggleStyle('wrap'));
+    });
+    grp(it,'数字',g=>{
+      const nf=selIn(g,'<option value="">常规</option><option value="num:2">数值</option><option value="pct:1">百分比</option><option value="cur:¥:2">货币</option><option value="date">日期</option><option value="sci">科学计数</option><option value="text">文本</option>',null,v=>setNumFmt(v||''));
+      nf.id='nfSel';
+      btn(g,'.00+','增加小数位',()=>decShift(1));
+      btn(g,'.00−','减少小数位',()=>decShift(-1));
+    });
+    grp(it,'样式',g=>{
+      btn(g,'🎨 表格样式','一键套用表格样式（表头+斑马纹+边框）',applyTableStyle);
+      btn(g,'⚙ 格式','单元格格式对话框 Ctrl+1',openFormatDialog);
+    });
+    grp(it,'单元格',g=>{
+      btn(g,'◫','所有边框',()=>applyBorders('all'));
+      btn(g,'⊞','合并/拆分',toggleMerge);
+    });
+    grp(it,'编辑',g=>{
+      btn(g,'🔍','查找替换（跨表）Ctrl+F',()=>openModal('modalFind'));
+    });
+  });
+  /* ===== 插入 ===== */
+  mk('插入',(it)=>{
+    grp(it,'图表',g=>{
+      btn(g,'📊 图表','插入图表 Ctrl+Shift+V',openChartModal);
+    });
+    grp(it,'函数',g=>{
+      btn(g,'ƒ 向导','函数向导 Ctrl+Shift+F',openFxWizard);
+      btn(g,'Σ 自动求和','在选区下方插入 SUM 公式',autoSum);
+    });
+    grp(it,'行列',g=>{
+      btn(g,'＋插行','插入行',()=>shiftRC('row',sel.r1,1));
+      btn(g,'＋插列','插入列',()=>shiftRC('col',sel.c1,1));
+      btn(g,'＋工作表','插入工作表',()=>insertSheetAt(-1));
+    });
+  });
+  /* ===== 页面布局 ===== */
+  mk('页面布局',(it)=>{
+    grp(it,'打印',g=>{
+      btn(g,'🖨 设置','打印设置与打印 Ctrl+P',openPrint);
+      btn(g,'🧭 分页线','显示/隐藏 A4 分页参考线',togglePageGuide);
+    });
+    grp(it,'行列',g=>{
+      btn(g,'👁 隐藏','隐藏选中行列',()=>{hideRows(true);hideCols(true)});
+      btn(g,'👁 显示','取消隐藏选中行列',()=>{hideRows(false);hideCols(false)});
+    });
+  });
+  /* ===== 数据 ===== */
+  mk('数据',(it)=>{
+    grp(it,'排序',g=>{
+      btn(g,'⬆ 升序','按选区首列升序',()=>sortSel(1));
+      btn(g,'⬇ 降序','按选区首列降序',()=>sortSel(-1));
+    });
+    grp(it,'工具',g=>{
+      btn(g,'🧮 透视表','数据透视表 Ctrl+Alt+P',()=>window.openPivotDialog&&window.openPivotDialog());
+      btn(g,'⚠ 错误检查','全簿扫描错误单元格',showErrors);
+    });
+  });
+  /* ===== 审阅 ===== */
+  mk('审阅',(it)=>{
+    grp(it,'保护',g=>{
+      btn(g,'🔒 保护','工作表保护',protectSheet);
+      btn(g,'🔒 加密','工作簿加密导出',()=>window.exportEncrypted&&window.exportEncrypted());
+      btn(g,'🔓 解密','解密导入工作簿',()=>window.importEncrypted&&window.importEncrypted());
+    });
+    grp(it,'检查',g=>{
+      btn(g,'⚠ 错误检查','全簿扫描错误单元格',showErrors);
+    });
+  });
+  /* ===== 视图 ===== */
+  mk('视图',(it)=>{
+    grp(it,'冻结窗格',g=>{
+      btn(g,'🧊 行','冻结至当前行',()=>setFreeze('row'));
+      btn(g,'🧊 列','冻结至当前列',()=>setFreeze('col'));
+      btn(g,'🧊 格','冻结至当前格（行列）',()=>setFreeze('both'));
+      btn(g,'🧊 ✕','取消冻结',()=>setFreeze('none'));
+    });
+    grp(it,'显示',g=>{
+      btn(g,'# 网格线','切换网格线显示',()=>$('grid').classList.toggle('nogrid'));
+      btn(g,'⛶ 全屏','切换全屏',()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()});
+    });
+    grp(it,'缩放',g=>{
+      btn(g,'＋','放大',()=>zoomBy(1));
+      btn(g,'−','缩小',()=>zoomBy(-1));
+      btn(g,'100%','重置缩放',()=>{WB.zoom=1;gridInnerZoom()});
+    });
+  });
+  /* 默认显示"开始"选项卡内容（first 已设 flex） */
+
+  /* 编辑栏确认/取消按钮 */
+  const okB=$('fxOk'),cxB=$('fxCancel');
+  okB.addEventListener('click',()=>commitEdit('down'));
+  cxB.addEventListener('click',cancelEdit);
+  /* fx 绑定 */
   $('fxIcon').addEventListener('click',openFxWizard);
   $('fxIcon').style.cursor='pointer';
   $('fxIcon').title='函数向导：点击搜索并插入函数（Ctrl+Shift+F）';
+  applyCollapse();
+}
+
+/* ================= Σ 自动求和（选区下方同列插入 SUM） ================= */
+function autoSum(){
+  if(isProtected()){toast('工作表已保护');return}
+  const c1=sel.c1,nums=[];
+  for(let r=sel.r1;r<=sel.r2;r++){const v=cellVal(r,c1);if(typeof v==='number')nums.push(v)}
+  if(!nums.length){toast('选区列无数值可求和');return}
+  pushUndo();
+  const fr=refStr(sel.r1,c1),to=refStr(sel.r2,c1);
+  const cell=ensureCell(sel.r2+1,c1);
+  cell.v='=SUM('+fr+':'+to+')';
+  hfUpdateCell(WB.active,sel.r2+1,c1,cell.v);
+  setSel(sel.r2+1,c1,sel.r2+1,c1);
+  refreshCell(sel.r2+1,c1);refreshDependents();autosave();
+  toast('自动求和：=SUM('+fr+':'+to+') = '+cellVal(sel.r2+1,c1));
+}
+/* ================= 表格样式一键套用（Excel 蓝） ================= */
+function applyTableStyle(){
+  if(isProtected()){toast('工作表已保护');return}
+  pushUndo();
+  const HEADER='#4472c4',HEADER_FG='#ffffff',BAND='#d9e2f2';
+  for(let r=sel.r1;r<=sel.r2;r++)for(let c=sel.c1;c<=sel.c2;c++){
+    const cell=ensureCell(r,c);
+    const s=cell.s=cell.s||{};
+    s.bd={t:1,b:1,l:1,r:1};
+    if(r===sel.r1){s.bg=HEADER;s.fc=HEADER_FG;s.b=1;s.ha='center'}
+    else if((r-sel.r1)%2===0){s.bg=BAND}
+  }
+  recalcAll();autosave();
+  toast('表格样式已套用（表头+斑马纹+边框）');
+}
+/* ================= 单元格格式对话框（Ctrl+1，应用到选区） ================= */
+function openFormatDialog(){
+  openModal('modalFormat');
+  const cell=getCell(cur.r,cur.c);
+  const s=(cell&&cell.s)||{};
+  $('fmtNf').value=s.nf||'';
+  $('fmtHa').value=s.ha||'left';
+  $('fmtVa').value=s.va||'middle';
+  $('fmtWrap').checked=!!s.wrap;
+  $('fmtBold').checked=!!s.b;$('fmtItalic').checked=!!s.i;
+  $('fmtUnderline').checked=!!s.u;$('fmtStrike').checked=!!s.st;
+  $('fmtFont').value=s.ff||'';$('fmtSize').value=s.fs||13;
+  $('fmtColor').value=s.fc||'#333333';$('fmtBg').value=s.bg||'#ffffff';
+  $('fmtApply').onclick=()=>{
+    if(isProtected()){toast('工作表已保护');return}
+    pushUndo();
+    selStyle(s2=>{
+      s2.nf=$('fmtNf').value||undefined;
+      s2.ha=$('fmtHa').value;s2.va=$('fmtVa').value;
+      s2.wrap=$('fmtWrap').checked?1:undefined;
+      s2.b=$('fmtBold').checked?1:undefined;
+      s2.i=$('fmtItalic').checked?1:undefined;
+      s2.u=$('fmtUnderline').checked?1:undefined;
+      s2.st=$('fmtStrike').checked?1:undefined;
+      s2.ff=$('fmtFont').value||undefined;
+      s2.fs=+$('fmtSize').value||undefined;
+      s2.fc=$('fmtColor').value;
+      s2.bg=$('fmtBg').value;
+    });
+    closeModal('modalFormat');
+    toast('单元格格式已应用');
+  };
 }
 
 /* ================= 函数向导（搜索 + 说明 + 一键插入） =================
@@ -408,22 +589,22 @@ function demoData(){
 function registerPluginUI(){
   if(!window.MX||!MX.plug)return;
   const items=MX.plug._ribbonItems||[];
-  const rb=$('ribbon');
+  const rb=$('ribbonBody');
   if(rb&&items.length){
-    rb.appendChild(Object.assign(document.createElement('span'),{className:'tsep'}));
-    const seen={};
-    for(const it of items){
-      const g=it.group||'misc';
-      if(seen[g])rb.appendChild(Object.assign(document.createElement('span'),{className:'tsep'}));
-      seen[g]=1;
-      const b=document.createElement('button');
-      b.className='tbtn';
-      b.innerHTML=(it.icon?it.icon+' ':'')+esc(it.label);
-      b.title=it.label+(it.group?`（${it.group}）`:'');
-      b.onclick=it.fn;
-      rb.appendChild(b);
-    }
-    MENUS['插件']=items.map(it=>({label:(it.icon?it.icon+' ':'')+it.label,fn:it.fn}));
+    /* 追加到最后一个选项卡集合末尾（"插件"组） */
+    const sets=rb.querySelectorAll('.rgroupset');
+    const last=sets[sets.length-1]||rb;
+    const g=document.createElement('div');g.className='rgroup';
+    const it=document.createElement('div');it.className='rItems';g.appendChild(it);
+    const lb=document.createElement('div');lb.className='rLabel';lb.textContent='插件';g.appendChild(lb);
+    items.forEach(it2=>{
+      const b=document.createElement('button');b.className='tbtn';
+      b.innerHTML=(it2.icon?it2.icon+' ':'')+esc(it2.label);
+      b.title=it2.label+(it2.group?`（${it2.group}）`:'');
+      b.onclick=it2.fn;it.appendChild(b);
+    });
+    last.appendChild(g);
+    MENUS['插件']=items.map(it2=>({label:(it2.icon?it2.icon+' ':'')+it2.label,fn:it2.fn}));
     buildMenus();
   }
   const ctxList=MX.plug._ctxItems||[];

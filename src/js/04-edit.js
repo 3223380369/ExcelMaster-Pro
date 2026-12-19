@@ -123,6 +123,7 @@ document.addEventListener('keydown',e=>{
   if(ctrl&&e.key.toLowerCase()==='i'){e.preventDefault();return toggleStyle('i')}
   if(ctrl&&e.key.toLowerCase()==='u'){e.preventDefault();return toggleStyle('u')}
   if(ctrl&&e.key===';'){e.preventDefault();return insertTodayDate()}
+  if(ctrl&&e.key==='1'){e.preventDefault();return openFormatDialog()}
 /* Ctrl+; 插入今天日期（Excel 语义） */
 function insertTodayDate(){
   if(isProtected()){toast('工作表已保护');return}

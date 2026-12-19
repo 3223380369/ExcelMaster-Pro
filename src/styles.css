@@ -17,8 +17,19 @@ button{font-family:inherit}
 .dropdown .item:hover{background:#e8f1fb}
 .dropdown .item .acc{color:#999;font-size:12px}
 .dropdown .sep{height:1px;background:#e3e8ed;margin:4px 8px}
-/* ===== 工具栏 ===== */
-#ribbon{display:flex;flex-wrap:wrap;align-items:center;gap:2px;background:#fafbfc;border-bottom:1px solid #d8dee4;padding:5px 8px;flex:none}
+/* ===== Ribbon 功能区（Excel 式选项卡） ===== */
+#ribbon{display:flex;flex-direction:column;background:#fafbfc;border-bottom:1px solid #d8dee4;flex:none}
+#ribbonTabs{display:flex;height:28px;background:#15508f;flex:none;user-select:none}
+#ribbonTabs .rtab{padding:0 18px;line-height:28px;color:#d5e5f7;cursor:pointer;font-size:13px}
+#ribbonTabs .rtab:hover{background:#1a5fb4;color:#fff}
+#ribbonTabs .rtab.active{background:#fafbfc;color:#1a5fb4;font-weight:600}
+#ribbonBody{display:flex;align-items:stretch;background:#fafbfc;padding:3px 8px;min-height:66px;overflow-x:auto;scrollbar-width:thin}
+#ribbonBody .rgroupset{display:flex;align-items:stretch;gap:0}
+#ribbonBody .rgroup{display:flex;flex-direction:column;align-items:center;padding:0 10px;border-right:1px solid #e3e8ec}
+#ribbonBody .rgroup:last-child{border-right:none}
+#ribbonBody .rItems{display:flex;align-items:center;gap:2px;flex:1;flex-wrap:wrap}
+#ribbonBody .rLabel{font-size:10px;color:#8a94a0;margin-top:3px;align-self:center}
+#ribbonCollapsed #ribbonBody{display:none!important}
 .tbtn{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;border:1px solid transparent;border-radius:4px;background:transparent;cursor:pointer;font-size:13px;color:#33414d;white-space:nowrap}
 .tbtn:hover{background:#e8f1fb;border-color:#bccdea}
 .tbtn:active,.tbtn.on{background:#d5e5f7;border-color:#8eb8d6}
@@ -130,3 +141,14 @@ input[type=color].tcol{width:26px;height:26px;padding:0;border:1px solid #cfd8e0
   #nameBox{width:78px}
   #formulaBar{height:34px}
 }
+
+/* ===== 单元格格式对话框 ===== */
+#modalFormat fieldset{margin:0;padding:10px 14px}
+#modalFormat legend{font-size:12px;color:#1a5fb4;font-weight:600;padding:0 6px}
+#modalFormat .frow label{width:auto;text-align:left}
+#modalFormat input[type=checkbox]{margin-right:4px}
+#modalFormat input[type=color]{width:40px;height:26px}
+#fxOk,#fxCancel{display:none;width:26px;border:none;background:transparent;color:#1a5fb4;font-size:14px;cursor:pointer;flex:none}
+#fxOk:hover,#fxCancel:hover{background:#e8f1fb;border-radius:4px}
+/* 编辑态显示确认/取消按钮 */
+#formulaBar.editing #fxOk,#formulaBar.editing #fxCancel{display:block}
