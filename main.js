@@ -122,7 +122,10 @@ if (!gotLock) {
         landscape: !!landscape,
         printBackground: true,
         pageSize: 'A4',
-        margins: { top: 0.4, bottom: 0.4, left: 0.4, right: 0.4 }
+        displayHeaderFooter: true,
+        headerTemplate: '<div style="font-size:8px;width:100%;text-align:center;color:#888;">卓越表格 ExcelMaster</div>',
+        footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;color:#888;">第 <span class="pageNumber"></span> 页 / 共 <span class="totalPages"></span> 页</div>',
+        margins: { top: 0.5, bottom: 0.5, left: 0.4, right: 0.4 }
       });
       const r = await dialog.showSaveDialog(win, {
         title: '导出 PDF',

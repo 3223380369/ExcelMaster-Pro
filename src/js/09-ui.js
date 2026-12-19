@@ -333,14 +333,16 @@ function registerPluginUI(){
 async function startApp(){
   try{
     buildMenus();buildRibbon();
-  if(!loadAuto()){
-    WB={name:'工作簿1',sheets:[newSheet('Sheet1')],active:0,zoom:1};
-  }
-  syncTitle();
+    const restored = loadAuto();
+    if(!restored){
+      WB={name:'工作簿1',sheets:[newSheet('Sheet1')],active:0,zoom:1};
+    }
+    syncTitle();
     if(!WB.sheets[WB.active].nc)WB.sheets[WB.active].nc=32;
     if(!WB.sheets[WB.active].nr)WB.sheets[WB.active].nr=120;
     WB.sheets.forEach(s=>{if(!s.rowHid)s.rowHid={};if(!s.colHid)s.colHid={};if(!s.freeze)s.freeze={r:-1,c:-1}});
     hfBuild();buildGrid();renderTabs();
+    if(restored)toast('已恢复上次会话：'+(WB.name||'工作簿')+'（'+WB.sheets.length+' 个工作表）');
     window.addEventListener('beforeunload',()=>{try{localStorage.setItem('excelmaster-autosave',JSON.stringify(WB))}catch(_){}});
     document.addEventListener('contextmenu',e=>{if(!e.target.closest('#grid')&&!e.target.closest('.sTab'))e.preventDefault()});
     bindElectronBridge();
@@ -360,7 +362,7 @@ async function startApp(){
       try{registerPluginUI();}catch(e){console.warn('registerPluginUI:',e);}
     }
     const m=$('loadMask');m.classList.add('hide');setTimeout(()=>m.remove(),300);
-    toast('已就绪 · 500 函数 · 19 种图表 · 冻结/格式刷/保护 · xlsx/xls/csv/pdf');
+    toast('已就绪 · 505 函数 · 13 种图表 · 冻结/格式刷/保护/透视表 · xlsx/xls/csv/pdf');
   }catch(e){
     document.getElementById('loadMask').innerHTML='<div style="color:#c0392b">初始化失败：'+(e.message||e)+'</div>';
   }
