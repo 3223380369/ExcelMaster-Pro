@@ -84,11 +84,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $ver = (Get-Content package.json | ConvertFrom-Json).version
+          $tag = "v$ver"
           $files = Get-ChildItem dist -Filter *.exe | ForEach-Object { $_.FullName }
-          gh release view v1.0.0 2>$null
+          gh release view $tag 2>$null
           if ($LASTEXITCODE -ne 0) {
-            gh release create v1.0.0 @files `
-              --title "卓越表格 ExcelMaster v1.0.0" `
+            gh release create $tag @files `
+              --title "卓越表格 ExcelMaster $tag" `
               --notes "Windows 桌面版（绿色版 + 安装版）。
 
           ## 本版亮点
@@ -101,5 +103,5 @@ jobs:
           - 便携版（-portable.exe）：下载后双击即可运行，无需安装
           - 安装版（-Setup.exe）：双击安装到系统，自动关联 .xlsx/.csv"
           } else {
-            gh release upload v1.0.0 @files --clobber
+            gh release upload $tag @files --clobber
           }

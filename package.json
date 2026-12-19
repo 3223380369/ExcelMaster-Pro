@@ -1,6 +1,6 @@
 {
   "name": "excel-master-pro",
-  "version": "1.0.0",
+  "version": "1.0.5",
   "description": "卓越表格 ExcelMaster · Pro — 离线可用的 Excel/WPS 级桌面表格应用，HyperFormula(505 函数) + SheetJS + ECharts，冻结窗格/格式刷/行列隐藏/工作表保护/透视表/13 种图表",
   "main": "main.js",
   "author": "ExcelMaster",
@@ -20,6 +20,7 @@
     "build:portable": "electron-builder --win portable --x64",
     "build:installer": "electron-builder --win nsis --x64",
     "build:all": "electron-builder --win portable nsis --x64",
+    "test": "node tests/run-all.js",
     "verify": "node --check main.js && node --check preload.js && node --check src/js/01-core.js && node --check src/js/09-ui.js",
     "postinstall": "echo 依赖已安装，下一步：npm run build:portable 输出单文件 EXE"
   },
