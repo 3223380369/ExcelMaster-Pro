@@ -29,14 +29,25 @@ jobs:
       - name: Syntax check core files
         shell: pwsh
         run: |
-          node -c "require('./main.js')" 2>$null; if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1) { exit 1 }
           node --check main.js
           node --check preload.js
+          node --check src/js/01-core.js
+          node --check src/js/05-clipboard.js
+          node --check src/js/09-ui.js
           node --check plugins/00-core.js
           node --check plugins/15-functions.js
+          node --check plugins/85-pivot.js
           node --check plugins/89-macro.js
           node --check plugins/99-security.js
           Write-Output "OK: JS syntax verified"
+
+      - name: Verify modular build
+        shell: pwsh
+        run: |
+          $js = (Get-ChildItem src/js/*.js | Sort-Object Name | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+          if ($js -notmatch 'function parseNav') { Write-Error "FATAL: 模块拼接缺少 parseNav"; exit 1 }
+          if ($js -notmatch 'function buildPrintHTML') { Write-Error "FATAL: 模块拼接缺少 buildPrintHTML"; exit 1 }
+          Write-Output "OK: 模块拼接含关键函数"
 
       - name: Build EXE (portable + NSIS installer)
         run: npx electron-builder --win portable nsis --x64
@@ -51,8 +62,10 @@ jobs:
           $list = (npx asar list $asar) -join "`n"
           if ($list -notmatch "plugins[/\\]15-functions\.js") { Write-Error "FATAL: plugins/15-functions.js missing"; exit 1 }
           if ($list -notmatch "plugins[/\\]89-macro\.js") { Write-Error "FATAL: plugins/89-macro.js missing"; exit 1 }
+          if ($list -notmatch "src[/\\]js[/\\]01-core\.js") { Write-Error "FATAL: src/js/01-core.js missing"; exit 1 }
+          if ($list -notmatch "src[/\\]styles\.css") { Write-Error "FATAL: src/styles.css missing"; exit 1 }
           if ($list -notmatch "lib[/\\]hyperformula\.min\.js") { Write-Error "FATAL: hyperformula missing"; exit 1 }
-          Write-Output "OK: plugins + libs verified in app.asar"
+          Write-Output "OK: plugins + src modules + libs verified in app.asar"
 
       - name: List artifacts
         run: Get-ChildItem dist -Recurse -File | Select-Object Name, Length | Format-Table | Out-String

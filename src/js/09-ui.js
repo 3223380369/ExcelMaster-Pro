@@ -1,0 +1,371 @@
+/* ================================================================
+   ExcelMaster · 09-ui.js — 菜单栏/工具栏/弹窗/MX.ui/Electron桥/启动
+   （由 build-split.py 从 index.html 拆分生成，勿手改行序；改 index.html 后重跑脚本）
+   ================================================================ */
+"use strict";
+/* ================= 菜单栏 ================= */
+const MENUS={
+  '文件':[
+    {label:'新建工作簿',acc:'Ctrl+N',fn:()=>newWorkbook(true)},
+    {label:'载入示例工作簿（函数演示）',fn:loadDemo},
+    {label:'打开…',acc:'Ctrl+O',fn:openLocalXLSX},
+    {label:'保存为 Excel(.xlsx)',acc:'Ctrl+S',fn:saveXLSX},
+    {label:'保存为工程文件(.json)',fn:saveJSON},'-',
+    {label:'导入 CSV…',fn:()=>$('fileCSV').click()},
+    {label:'导出当前表为 CSV',fn:exportCSV},
+    {label:'导出 PDF…',fn:openPrint},'-',
+    {label:'打印设置与打印…',acc:'Ctrl+P',fn:openPrint},
+  ],
+  '编辑':[
+    {label:'撤销',acc:'Ctrl+Z',fn:doUndo},
+    {label:'重做',acc:'Ctrl+Y',fn:doRedo},'-',
+    {label:'格式刷（当前格）',fn:formatPainter},'-',
+    {label:'查找与替换…',acc:'Ctrl+F',fn:()=>openModal('modalFind')},'-',
+    {label:'清除内容',acc:'Del',fn:()=>clearSelection()},
+  ],
+  '视图':[
+    {label:'冻结至当前行',fn:()=>setFreeze('row')},
+    {label:'冻结至当前列',fn:()=>setFreeze('col')},
+    {label:'冻结至当前格（行列）',fn:()=>setFreeze('both')},
+    {label:'取消冻结',fn:()=>setFreeze('none')},'-',
+    {label:'隐藏选中行',fn:()=>hideRows(true)},
+    {label:'取消隐藏选中行',fn:()=>hideRows(false)},
+    {label:'隐藏选中列',fn:()=>hideCols(true)},
+    {label:'取消隐藏选中列',fn:()=>hideCols(false)},'-',
+    {label:'放大',fn:()=>zoomBy(1)},
+    {label:'缩小',fn:()=>zoomBy(-1)},
+    {label:'恢复100%',fn:()=>{WB.zoom=1;gridInnerZoom()}},'-',
+    {label:'切换网格线',fn:()=>{$('grid').classList.toggle('nogrid')}},
+    {label:'全屏',fn:()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}},
+  ],
+  '插入':[
+    {label:'图表…',acc:'Ctrl+Shift+V',fn:openChartModal},'-',
+    {label:'插入行（上方）',fn:()=>shiftRC('row',sel.r1,1)},
+    {label:'插入列（左侧）',fn:()=>shiftRC('col',sel.c1,1)},
+    {label:'插入工作表',fn:()=>insertSheetAt(-1)},
+  ],
+  '格式':[
+    {label:'合并/拆分单元格',fn:toggleMerge},'-',
+    {label:'数值格式',fn:()=>setNumFmt('num:2')},
+    {label:'百分比格式',fn:()=>setNumFmt('pct:1')},
+    {label:'货币格式',fn:()=>setNumFmt('cur:¥:2')},
+    {label:'日期格式',fn:()=>setNumFmt('date')},
+    {label:'常规格式',fn:()=>setNumFmt('')},
+  ],
+  '数据':[
+    {label:'升序排序',fn:()=>sortSel(1)},
+    {label:'降序排序',fn:()=>sortSel(-1)},
+  ],
+  '审阅':[
+    {label:'保护工作表…',fn:protectSheet},
+    {label:'加密导出工作簿…',fn:()=>window.exportEncrypted&&window.exportEncrypted()},
+    {label:'解密导入工作簿…',fn:()=>window.importEncrypted&&window.importEncrypted()},
+  ],
+  '帮助':[
+    {label:'功能与快捷键说明',fn:()=>openModal('modalHelp')},
+  ],
+};
+function buildMenus(){
+  const bar=$('menuBar');
+  bar.querySelectorAll('.menu').forEach(m=>m.remove());
+  for(const name in MENUS){
+    const m=document.createElement('div');m.className='menu';
+    m.innerHTML=`<span>${name}</span>`;
+    const dd=document.createElement('div');dd.className='dropdown';
+    MENUS[name].forEach(it=>{
+      if(it==='-'){const s=document.createElement('div');s.className='sep';dd.appendChild(s);return}
+      const d=document.createElement('div');d.className='item';
+      d.innerHTML=`<span>${esc(it.label)}</span>${it.acc?`<span class="acc">${it.acc}</span>`:''}`;
+      d.addEventListener('click',()=>{closeMenus();it.fn()});
+      dd.appendChild(d);
+    });
+    m.appendChild(dd);
+    m.addEventListener('click',e=>{e.stopPropagation();const open=m.classList.contains('open');closeMenus();if(!open)m.classList.add('open')});
+    m.addEventListener('mouseenter',()=>{if(document.querySelector('#menuBar .menu.open')){closeMenus();m.classList.add('open')}});
+    bar.appendChild(m);
+  }
+}
+function closeMenus(){document.querySelectorAll('#menuBar .menu.open').forEach(m=>m.classList.remove('open'))}
+document.addEventListener('click',closeMenus);
+
+/* ================= 工具栏 ================= */
+function buildRibbon(){
+  const rb=$('ribbon');
+  const btn=(html,title,fn,id)=>{const b=document.createElement('button');b.className='tbtn';b.innerHTML=html;b.title=title;b.addEventListener('click',fn);if(id)b.id=id;rb.appendChild(b);return b};
+  const sep=()=>rb.appendChild(Object.assign(document.createElement('span'),{className:'tsep'}));
+  btn('新建','新建工作簿 Ctrl+N',()=>newWorkbook(true));
+  btn('打开','打开文件 Ctrl+O',openLocalXLSX);
+  btn('保存','保存为 xlsx Ctrl+S',saveXLSX);
+  sep();
+  btn('↶','撤销 Ctrl+Z',doUndo);btn('↷','重做 Ctrl+Y',doRedo);
+  const pb=btn('🖌️','格式刷：拾取当前格格式→点击目标区域（双击=连续应用）',formatPainter);
+  pb.addEventListener('dblclick',formatPainterSticky);
+  sep();
+  btn('📊 图表','插入图表 Ctrl+Shift+V',openChartModal);
+  btn('🔍 查找','查找替换（跨表）Ctrl+F',()=>openModal('modalFind'));
+  btn('🖨','打印设置',openPrint);
+  btn('🧊','冻结窗格（至当前格）',()=>setFreeze('both'));
+  btn('👁','隐藏选中行列',()=>{hideRows(true);hideCols(true)});
+  sep();
+  const fmtBtns=[
+    ['𝐁','加粗 Ctrl+B','b'],['𝑰','斜体 Ctrl+I','i'],['𝐔','下划线 Ctrl+U','u'],['𝐒','删除线','st']];
+  fmtBtns.forEach(([h,t,p])=>btn(h,t,()=>toggleStyle(p)));
+  const colorIn=(label,styleKey,title)=>{
+    const l=document.createElement('label');l.className='tbtn';l.style.padding='0 2px';l.title=title;
+    l.innerHTML=`<span style="font-size:11px">${label}</span><input type="color" class="tcol" value="#1a5fb4">`;
+    l.querySelector('input').addEventListener('input',e=>selSetStyle(styleKey,e.target.value));
+    rb.appendChild(l);
+  };
+  colorIn('A','fc','字体颜色');colorIn('◧','bg','填充颜色');
+  btn('◫','所有边框',()=>applyBorders('all'));
+  btn('⏎','自动换行',()=>toggleStyle('wrap'));
+  btn('⊞','合并/拆分',toggleMerge);
+  sep();
+  const ff=document.createElement('select');ff.className='tsel';ff.innerHTML='<option value="">字体</option>'+['微软雅黑','宋体','黑体','楷体','仿宋','Arial','Times New Roman','Consolas','Courier New','Calibri','Helvetica','Segoe UI'].map(f=>`<option>${f}</option>`).join('');
+  ff.addEventListener('change',()=>selSetStyle('ff',ff.value||null));rb.appendChild(ff);
+  const fs=document.createElement('select');fs.className='tsel';fs.style.width='52px';
+  fs.innerHTML=[9,10,11,12,13,14,16,18,20,22,24,28,32].map(n=>`<option ${n===13?'selected':''}>${n}</option>`).join('');
+  fs.addEventListener('change',()=>selSetStyle('fs',+fs.value||null));rb.appendChild(fs);
+  sep();
+  const align=(sym,ha,title)=>btn(sym,title,()=>selSetStyle('ha',ha));
+  align('⯇','left','左对齐');align('≡','center','居中');align('⯈','right','右对齐');
+  const valign=(sym,va,title)=>btn(sym,title,()=>selSetStyle('va',va));
+  valign('⤒','top','顶端对齐');valign('⇔','middle','垂直居中');valign('⤓','bottom','底端对齐');
+  sep();
+  const nf=document.createElement('select');nf.className='tsel';nf.id='nfSel';
+  nf.innerHTML='<option value="">常规</option><option value="num:2">数值</option><option value="pct:1">百分比</option><option value="cur:¥:2">货币</option><option value="date">日期</option><option value="sci">科学计数</option><option value="text">文本</option>';
+  nf.addEventListener('change',()=>setNumFmt(nf.value||''));rb.appendChild(nf);
+  btn('.00+','增加小数位',()=>decShift(1));btn('.00−','减少小数位',()=>decShift(-1));
+  sep();
+  btn('＋插行','插入行',()=>shiftRC('row',sel.r1,1));
+  btn('＋插列','插入列',()=>shiftRC('col',sel.c1,1));
+  btn('🔒','工作表保护',protectSheet);
+}
+function setNumFmt(v){selStyle(s=>{if(v)s.nf=v;else delete s.nf});autosave()}
+function decShift(d){
+  pushUndo();
+  for(let r=sel.r1;r<=sel.r2;r++)for(let c=sel.c1;c<=sel.c2;c++){
+    const cell=getCell(r,c);if(!cell)continue;
+    if(!cell.s)cell.s={};
+    const curNf=cell.s.nf||'';
+    let dec=2,type='num';
+    if(curNf.startsWith('num:'))dec=+curNf.split(':')[1];
+    else if(curNf.startsWith('pct:')){dec=+curNf.slice(4);type='pct'}
+    else if(curNf.startsWith('cur:')){dec=+curNf.split(':')[2];type='cur'}
+    else if(curNf==='')dec=0;
+    dec=clamp(dec+d,0,8);
+    cell.s.nf=type==='pct'?'pct:'+dec:type==='cur'?'cur:¥:'+dec:'num:'+dec;
+  }
+  recalcAll();autosave();
+}
+function zoomBy(dir){WB.zoom=clamp(WB.zoom*(dir>0?1.1:0.9),0.4,2.5);gridInnerZoom()}
+function gridInnerZoom(){$('gridInner').style.zoom=WB.zoom;$('zoomVal').textContent=Math.round(WB.zoom*100)+'%';updateSelBox()}
+$('zoomIn').addEventListener('click',()=>zoomBy(1));
+$('zoomOut').addEventListener('click',()=>zoomBy(-1));
+
+/* ================= 弹窗 ================= */
+function modalOpen(){return!!document.querySelector('.modal[style*="flex"]')}
+function openModal(id){closeModal();$(id).style.display='flex';const inp=$(id).querySelector('input[type=text],input[type=password]');if(inp){inp.focus();inp.select()}}
+function closeModal(){document.querySelectorAll('.modal').forEach(m=>m.style.display='none')}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeModal));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('mousedown',e=>{if(e.target===m)closeModal()}));
+$('btnFindNext').addEventListener('click',findNext);
+$('btnRepAll').addEventListener('click',replaceAll);
+$('findWhat').addEventListener('keydown',e=>{if(e.key==='Enter')findNext();e.stopPropagation()});
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',1600)}
+
+/* ================= 应用内对话框（MX.ui） ================= */
+function mxAsk(opt){
+  return new Promise(res=>{
+    let settled=false;
+    const done=v=>{if(settled)return;settled=true;clearInterval(poll);closeModal();ok.onclick=null;inp.onkeydown=null;res(v)};
+    $('mxAskTitle').textContent=opt.title||'提示';
+    $('mxAskMsg').textContent=opt.msg||'';
+    const row=$('mxAskInputRow'),inp=$('mxAskInput'),ok=$('mxAskOk');
+    if(opt.input){row.style.display='flex';inp.value=opt.def!=null?String(opt.def):''}
+    else{row.style.display='none';inp.value=''}
+    openModal('mxAskModal');
+    ok.onclick=()=>done(opt.input?inp.value:true);
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok.click()}if(e.key==='Escape')done(opt.input?null:false)};
+    const poll=setInterval(()=>{const m=$('mxAskModal');if(m.style.display==='none'||!m.style.display)done(opt.input?null:false)},120);
+  });
+}
+window.MX=window.MX||{};
+MX.ui={
+  confirm:(msg,title)=>mxAsk({title:title||'确认',msg}),
+  prompt:(msg,def,title)=>mxAsk({title:title||'输入',msg,input:true,def}),
+  alert:(msg,title)=>mxAsk({title:title||'提示',msg}),
+};
+
+/* ================= 缩放滚轮 ================= */
+$('gridWrap').addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoomBy(e.deltaY<0?1:-1)}},{passive:false});
+
+/* ================= Electron 桥 ================= */
+function bindElectronBridge(){
+  if(!window.excelmaster)return;
+  window.excelmaster.onOpenFile(payload=>{
+    if(!payload)return;
+    openXLSXFromBuffer(new Uint8Array(payload.buf),payload.name);
+  });
+  window.excelmaster.onMenuAction(action=>{
+    switch(action){
+      case 'new':newWorkbook(true);break;
+      case 'open':openLocalXLSX();break;
+      case 'save':saveXLSX();break;
+      case 'save-json':saveJSON();break;
+      case 'export-csv':exportCSV();break;
+      case 'import-csv':$('fileCSV').click();break;
+      case 'export-pdf':openPrint();break;
+      case 'print':openPrint();break;
+      case 'undo':doUndo();break;
+      case 'redo':doRedo();break;
+      case 'cut':document.execCommand('cut');break;
+      case 'copy':document.execCommand('copy');break;
+      case 'paste':document.execCommand('paste');break;
+      case 'format-painter':formatPainter();break;
+      case 'find':openModal('modalFind');break;
+      case 'selectall':setSel(0,0,SH().nr-1,SH().nc-1);break;
+      case 'zoom-in':zoomBy(1);break;
+      case 'zoom-out':zoomBy(-1);break;
+      case 'zoom-reset':WB.zoom=1;gridInnerZoom();break;
+      case 'freeze-row':setFreeze('row');break;
+      case 'freeze-col':setFreeze('col');break;
+      case 'freeze-none':setFreeze('none');break;
+      case 'insert-chart':openChartModal();break;
+      case 'insert-sheet':insertSheetAt(-1);break;
+      case 'fx':openModal('modalHelp');break;
+      case 'merge':toggleMerge();break;
+      case 'bold':toggleStyle('b');break;
+      case 'italic':toggleStyle('i');break;
+      case 'underline':toggleStyle('u');break;
+      case 'numfmt':setNumFmt('num:2');break;
+      case 'hide-rows':hideRows(true);break;
+      case 'unhide-rows':hideRows(false);break;
+      case 'hide-cols':hideCols(true);break;
+      case 'unhide-cols':hideCols(false);break;
+      case 'sort-asc':sortSel(1);break;
+      case 'sort-desc':sortSel(-1);break;
+      case 'cf':window.openCFPanel&&window.openCFPanel();break;
+      case 'dv':window.openDVPanel&&window.openDVPanel();break;
+      case 'filter':window.toggleFilter&&window.toggleFilter();break;
+      case 'protect':protectSheet();break;
+      case 'encrypt':window.exportEncrypted&&window.exportEncrypted();break;
+      case 'comments':window.viewAllNotes&&window.viewAllNotes();break;
+      case 'about':case 'functions':case 'shortcuts':openModal('modalHelp');break;
+    }
+  });
+}
+
+/* ================= 新建/初始化 ================= */
+async function newWorkbook(ask){
+  if(ask&&!(await MX.ui.confirm('新建空白工作簿？当前内容将被替换（请先保存）。','新建工作簿')))return;
+  WB={name:'工作簿1',sheets:[newSheet('Sheet1')],active:0,zoom:1};
+  undoStack=[];redoStack=[];
+  hfBuild();buildGrid();renderTabs();autosave();
+  toast('已新建空白工作簿');
+}
+function loadDemo(){
+  WB={name:'示例工作簿',sheets:[newSheet('Sheet1')],active:0,zoom:1};
+  syncTitle();
+  demoData();hfBuild();buildGrid();renderTabs();autosave();
+  toast('已载入示例工作簿');
+}
+function demoData(){
+  const s=WB.sheets[0];
+  const put=(r,c,v,st)=>{const cell=ensureCell(r,c);cell.v=v;if(st)cell.s=st};
+  const head={b:1,bg:'#1a5fb4',fc:'#ffffff',ha:'center'};
+  put(0,0,'产品',head);put(0,1,'一月',head);put(0,2,'二月',head);put(0,3,'三月',head);put(0,4,'平均',head);put(0,5,'总计',head);
+  const data=[['笔记本电脑',186,205,232],['智能手机',320,356,401],['平板电脑',142,128,167],['智能手表',98,121,144],['无线耳机',210,243,268]];
+  data.forEach((row,i)=>{put(i+1,0,row[0]);put(i+1,1,row[1]);put(i+1,2,row[2]);put(i+1,3,row[3]);put(i+1,4,`=AVERAGE(B${i+2}:D${i+2})`);put(i+1,5,`=SUM(B${i+2}:D${i+2})`)});
+  put(6,0,'合计');
+  put(6,1,'=SUM(B2:B6)');put(6,2,'=SUM(C2:C6)');put(6,3,'=SUM(D2:D6)');
+  put(6,4,'=AVERAGE(B7:D7)');put(6,5,'=SUM(B2:D6)');
+  put(8,0,'综合指标');put(8,1,'最高月销');put(8,2,'=MAX(B2:D6)');
+  put(9,0,'制表日期');put(9,1,'=TODAY()');
+  put(10,0,'排名演示');put(10,1,'=RANK(B2,B$2:B$6,0)');
+  put(11,0,'VLOOKUP');put(11,1,'=VLOOKUP("智能手机",A2:B6,2,FALSE)');
+  put(12,0,'INDEX+MATCH');put(12,1,'=INDEX(B2:B6,MATCH("无线耳机",A2:A6,0))');
+  put(13,0,'文本函数');put(13,1,'=PROPER("hello excelmaster")');
+  put(14,0,'条件评级');put(14,1,'=IF(B2>=200,"热销","常规")');
+  s.charts.push({id:'chdemo',type:'column',title:'季度销量对比',range:[0,5,0,3],x:580,y:60,w:480,h:300});
+  s.colW[0]=110;s.colW[1]=90;s.colW[5]=90;
+  s.freeze={r:0,c:-1};
+}
+
+/* ================= 注册插件 UI ================= */
+function registerPluginUI(){
+  if(!window.MX||!MX.plug)return;
+  const items=MX.plug._ribbonItems||[];
+  const rb=$('ribbon');
+  if(rb&&items.length){
+    rb.appendChild(Object.assign(document.createElement('span'),{className:'tsep'}));
+    const seen={};
+    for(const it of items){
+      const g=it.group||'misc';
+      if(seen[g])rb.appendChild(Object.assign(document.createElement('span'),{className:'tsep'}));
+      seen[g]=1;
+      const b=document.createElement('button');
+      b.className='tbtn';
+      b.innerHTML=(it.icon?it.icon+' ':'')+esc(it.label);
+      b.title=it.label+(it.group?`（${it.group}）`:'');
+      b.onclick=it.fn;
+      rb.appendChild(b);
+    }
+    MENUS['插件']=items.map(it=>({label:(it.icon?it.icon+' ':'')+it.label,fn:it.fn}));
+    buildMenus();
+  }
+  const ctxList=MX.plug._ctxItems||[];
+  window._pluginCtxItems=ctxList;
+  try{if(MX.i18n)MX.i18n.apply();}catch(e){console.warn('i18n apply:',e);}
+  for(const s of MX.plug._shortcuts||[]){
+    document.addEventListener('keydown',e=>{
+      const parts=s.key.toLowerCase().split('+');
+      const wantCtrl=parts.includes('ctrl'),wantShift=parts.includes('shift'),wantAlt=parts.includes('alt');
+      const k=parts[parts.length-1].toLowerCase();
+      if(e.ctrlKey===wantCtrl&&e.shiftKey===wantShift&&e.altKey===wantAlt&&e.key.toLowerCase()===k){
+        e.preventDefault();s.fn();
+      }
+    });
+  }
+}
+async function startApp(){
+  try{
+    buildMenus();buildRibbon();
+  if(!loadAuto()){
+    WB={name:'工作簿1',sheets:[newSheet('Sheet1')],active:0,zoom:1};
+  }
+  syncTitle();
+    if(!WB.sheets[WB.active].nc)WB.sheets[WB.active].nc=32;
+    if(!WB.sheets[WB.active].nr)WB.sheets[WB.active].nr=120;
+    WB.sheets.forEach(s=>{if(!s.rowHid)s.rowHid={};if(!s.colHid)s.colHid={};if(!s.freeze)s.freeze={r:-1,c:-1}});
+    hfBuild();buildGrid();renderTabs();
+    window.addEventListener('beforeunload',()=>{try{localStorage.setItem('excelmaster-autosave',JSON.stringify(WB))}catch(_){}});
+    document.addEventListener('contextmenu',e=>{if(!e.target.closest('#grid')&&!e.target.closest('.sTab'))e.preventDefault()});
+    bindElectronBridge();
+    if(window.MX&&MX.plug){
+      try{
+        await MX.plug.boot(WB);
+      }catch(e){console.warn('plugin boot:',e);}
+      if(MX._pendingHFFns&&window.HyperFormula&&HF.customFunctions){
+        try{
+          const cf={};
+          for(const [name,fn] of Object.entries(MX._pendingHFFns))cf[name]=fn;
+          HF.customFunctions(cf);
+          hfBuild();
+          refreshAll();
+        }catch(e){console.warn('HF customFunctions:',e);}
+      }
+      try{registerPluginUI();}catch(e){console.warn('registerPluginUI:',e);}
+    }
+    const m=$('loadMask');m.classList.add('hide');setTimeout(()=>m.remove(),300);
+    toast('已就绪 · 500 函数 · 19 种图表 · 冻结/格式刷/保护 · xlsx/xls/csv/pdf');
+  }catch(e){
+    document.getElementById('loadMask').innerHTML='<div style="color:#c0392b">初始化失败：'+(e.message||e)+'</div>';
+  }
+}
+/* HF 就绪后启动 */
+if(typeof HF!=='undefined'&&HF&&HF.version){
+  startApp();
+}else{
+  window.addEventListener('load',startApp);
+}

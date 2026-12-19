@@ -20,6 +20,7 @@
     "build:portable": "electron-builder --win portable --x64",
     "build:installer": "electron-builder --win nsis --x64",
     "build:all": "electron-builder --win portable nsis --x64",
+    "verify": "node --check main.js && node --check preload.js && node --check src/js/01-core.js && node --check src/js/09-ui.js",
     "postinstall": "echo 依赖已安装，下一步：npm run build:portable 输出单文件 EXE"
   },
   "devDependencies": {
@@ -38,6 +39,7 @@
       "main.js",
       "preload.js",
       "index.html",
+      "src/**/*",
       "lib/**/*",
       "plugins/**/*",
       "assets/**/*",

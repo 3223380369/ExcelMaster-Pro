@@ -37,7 +37,7 @@
 - **JavaScript 宏系统**（VBA 替代）：宏管理器（Ctrl+Alt+M）、`$` 沙箱 API、自动运行、逐宏快捷键、JSON 导入导出、黑名单静态安全检查
 - **工作簿加密**：Web Crypto AES-256-GCM + PBKDF2（10 万次迭代）
 - **恶意文件防护**：DDE/CVE-2018-10561 载荷扫描、公式注入告警、DOMPurify 净化
-- 22 个功能插件：数据透视表（可刷新联动）、条件格式、数据验证、筛选、批注、超链接、二维码/条码/迷你图/图片/Markdown、i18n 中英切换、三套主题、模板、版本历史
+- 21 个功能插件：数据透视表（可刷新联动）、条件格式、数据验证、筛选、批注、超链接、二维码/条码/迷你图/图片/Markdown、i18n 中英切换、三套主题、模板、版本历史
 
 ## 📦 下载安装
 
@@ -69,22 +69,37 @@ npm run build:installer  # 构建 NSIS 安装器 → dist\
 
 ```
 excel-master/
-├── index.html              # 主应用（HTML+CSS+JS 单文件，含冻结/格式刷/保护/打印）
+├── index.html              # 主应用骨架（HTML + link stylesheet + 按依赖序 script 标签，168 行）
+├── src/                    # 模块化源码（scripts/build-split.py 拆分生成，等价性自检）
+│   ├── styles.css          # 全部样式（132 行）
+│   └── js/                 # 9 个职责模块（共享 window 全局，按序加载）
+│       ├── 01-core.js      # 常量/工作簿模型/HyperFormula 引擎桥
+│       ├── 02-undo.js      # 双级撤销快照（表级+全簿级）
+│       ├── 03-grid.js      # 网格渲染/选区/名称框导航/富文本
+│       ├── 04-edit.js      # 编辑/键盘/鼠标/自动填充/行列宽高
+│       ├── 05-clipboard.js # 复制粘贴/格式刷/样式/行列操作/排序/查找
+│       ├── 06-charts.js    # 13 种图表/联动/冻结/隐藏/保护
+│       ├── 07-print.js     # 打印分页参考线/真实打印视图
+│       ├── 08-io.js        # 工作表管理/右键菜单/文件IO/自动保存
+│       └── 09-ui.js        # 菜单栏/工具栏/弹窗/MX.ui/Electron桥/启动
+├── scripts/
+│   └── build-split.py      # 拆分构建脚本（拼接与单文件字符级一致自检）
+├── CHANGELOG.md            # 更新日志（Keep a Changelog 规范）
 ├── main.js                 # Electron 主进程（菜单/IPC/printToPDF/文件关联）
 ├── preload.js              # contextIsolation 最小桥
 ├── package.json            # npm + electron-builder 配置
-├── lib/                    # 19 个第三方库（本地离线）
+├── lib/                    # 21 个第三方库（本地离线）
 │   ├── hyperformula.min.js # 公式引擎（GPL-v3）
 │   ├── xlsx.full.min.js    # xlsx 读写
 │   ├── echarts.min.js      # 图表
 │   └── ...                 # jspdf/papaparse/qrcode/marked/dayjs/diff 等
-├── plugins/                # 22 个功能插件
+├── plugins/                # 21 个功能插件
 │   ├── 00-core.js          # 插件框架（事件/UI 贡献/8s 超时隔离）
 │   ├── 15-functions.js     # 82 个扩展函数（HF 423 → 505）
-│   ├── 85-pivot.js         # 数据透视表（5 种聚合/行列交叉/总计）
+│   ├── 85-pivot.js         # 数据透视表（拖拽向导/5 种聚合/刷新联动）
 │   ├── 89-macro.js         # JavaScript 宏系统
 │   └── 99-security.js      # 安全加固（净化/加密/恶意扫描）
-└── .github/workflows/      # CI：自动构建 EXE 并发布 Release
+└── .github/workflows/      # CI：语法/模块校验 → 打包 EXE → asar 校验 → 发布 Release
 ```
 
 ## 🔄 持续集成
